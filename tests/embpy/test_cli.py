@@ -88,3 +88,18 @@ def test_models_reports_the_extra_each_model_needs(capsys):
     extra = dict(line.split("\t")[::2] for line in capsys.readouterr().out.splitlines()[1:])
     assert extra["morgan_fp"] == "" and extra["esm2_8M"] == ""
     assert extra["scgpt"] == "helical" and extra["boltz2"] == "boltz" and extra["flashzoi_v0"] == "flashzoi"
+
+
+def test_set_passes_embed_keywords(tmp_path, monkeypatch):
+    import embpy
+
+    seen = {}
+
+    def fake_embed(self, data, **kw):
+        seen.update(kw)
+        return ad.AnnData(np.zeros((1, 1)))
+
+    monkeypatch.setattr(embpy.BioEmbedder, "embed", fake_embed)
+    (tmp_path / "a.csv").write_text("smiles\nCCO\n")
+    _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "morgan_fp", "--set", "batch_size=4", "--set", "preprocessing=none")
+    assert seen["batch_size"] == 4 and seen["preprocessing"] == "none"

@@ -295,6 +295,9 @@ optional-dependencies.ntv3 = [
 ]
 optional-dependencies.boltz = [
   "boltz>=2.0",
+  # boltz pins numpy<2, and pyarrow 26 needs numpy 2 at runtime without declaring it ("pyarrow requires NumPy 2.0
+  # or newer"), which breaks anndata/helical in the same env. 25.0.0 works with numpy 1.26.
+  "pyarrow<26",
 ]
 optional-dependencies.ppi = [
   "h5py",

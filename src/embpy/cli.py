@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -36,6 +37,12 @@ def _embed(a: argparse.Namespace) -> None:
         kw["id_column"] = a.id_column
     if a.layer is not None:
         kw["layer"] = a.layer
+    for item in a.set:  # KEY=VALUE, VALUE parsed as JSON when it is JSON (1, true, null, [..]), else a string
+        k, _, v = item.partition("=")
+        try:
+            kw[k] = json.loads(v)
+        except json.JSONDecodeError:
+            kw[k] = v
     adata = BioEmbedder(device=a.device, organism=a.organism).embed(
         data,
         entity_type=a.entity_type,
@@ -104,6 +111,9 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--layer", type=int)
     e.add_argument("--source", default="auto", help="auto, model, static")
     e.add_argument("--missing", choices=["error", "nan"], default="error")
+    e.add_argument(
+        "--set", action="append", default=[], metavar="KEY=VALUE", help="any other BioEmbedder.embed keyword"
+    )
     e.set_defaults(func=_embed)
 
     m = sub.add_parser("models", help="list model keys as TSV (model, family, extra)")
