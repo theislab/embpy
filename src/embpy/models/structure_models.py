@@ -15,6 +15,7 @@ Requires: ``pip install boltz[cuda]``
 
 from __future__ import annotations
 
+import importlib.util
 import logging
 import tempfile
 from collections.abc import Sequence
@@ -138,7 +139,13 @@ class Boltz2Wrapper(BaseModelWrapper):
             # run_trunk_and_structure=False skipped the trunk too, leaving s/z at zero.
             run_trunk_and_structure=True,
             skip_run_structure=True,
-            use_kernels=device.type == "cuda",  # boltz's predict setup() turns cuequivariance kernels off on CPU
+            # cuequivariance kernels, as boltz's own predict setup() decides: CUDA, compute capability >= 8 (Ampere+),
+            # and the optional cuequivariance_torch package (boltz[cuda], not in embpy[boltz]) installed
+            use_kernels=(
+                device.type == "cuda"
+                and torch.cuda.get_device_capability(device)[0] >= 8
+                and importlib.util.find_spec("cuequivariance_torch") is not None
+            ),
         )
         # trunk-only: confidence would only score placeholder input coords and affinity needs sample_atom_coords,
         # so both are wasted or fail. Switched off after loading so the strict checkpoint load still holds.
