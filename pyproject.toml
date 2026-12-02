@@ -202,6 +202,10 @@ optional-dependencies.genome = [
 # `--no-deps` is safe here because every other esm runtime dep is already in the
 # bundle. Plain `pip install embpy[esm3]` still works, it just pins transformers.
 optional-dependencies.esm3 = [
+  # esm requires boto3 with no floor. botocore caps python-dateutil<3, so uv, preferring the newest dateutil (4.x),
+  # backtracks to boto3 0.0.3 (2014), which drags in six 1.7.3 and breaks `import accelerate` (no six.moves),
+  # i.e. every HuggingFace model in the env.
+  "boto3>=1.28",
   "esm>=3.2.0",
 ]
 # DNA/RNA sequence model wrappers.
