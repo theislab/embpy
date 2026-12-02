@@ -23,7 +23,10 @@ Input is a `.csv`/`.tsv`/`.parquet` table or an `.h5ad` (ids from `--id-column` 
 | `--model` | model key; repeat for several models in one environment |
 | `--id-type` | e.g. `symbol`, `ensembl_id`, `uniprot_id`, `smiles`, `sequence` |
 | `--id-column` | table column (or `.obs`/`.var` column) with the ids |
-| `--organism`, `--device`, `--pooling`, `--layer`, `--source`, `--missing` | as in `BioEmbedder.embed` |
+| `--axis` | `.h5ad` only: `obs` or `var`; defaults to the axis that has `--id-column` |
+| `--organism`, `--device` | as in `BioEmbedder(...)` |
+| `--pooling`, `--layer`, `--source`, `--missing` | as in `BioEmbedder.embed` |
+| `--set KEY=VALUE` | any other `BioEmbedder.embed` keyword, e.g. `--set preprocessing=none --set batch_size=4`; `VALUE` is parsed as JSON when it is JSON. Unknown keywords are ignored by `embed`, so check spelling. |
 
 Raw protein or DNA sequences use `--entity-type sequence --id-type sequence`; `protein` expects ids it can resolve.
 Gene symbols and protein ids are resolved online, and model weights download to `HF_HOME` on first use.
@@ -31,11 +34,18 @@ Gene symbols and protein ids are resolved online, and model weights download to 
 ## `embpy models`
 
 Prints the model catalog as TSV with columns `model`, `family` and `extra`, the pip extra a model needs on top of
-`embpy[cpu]`/`embpy[gpu]` (empty if none). Pipelines use `extra` to send each model to an environment that has it,
+`embpy[cpu]`/`embpy[gpu]`: empty if none, `manual` if no extra installs it (scvi-tools, the git-only MHG-GNN and
+MolE). Pipelines use `extra` to send each model to an environment that has it,
 since some extras cannot be installed together (for example `helical` and `esm3`).
 
 ## `embpy merge`
 
 Combines per-model outputs for the same ids, typically produced in different environments, into one `.h5ad`
-(`embpy.io.merge.merge_embeddings`). Ids are outer-joined: a model that dropped an id gets a `NaN` row. The same
-embedding key in two inputs is an error.
+(`embpy.io.merge.merge_embeddings`). Only embpy's embedding keys (those in `.uns["embeddings"]`) are combined.
+
+- Outputs of table input (embpy-built AnnData) are outer-joined on their ids: a model that dropped an id gets a
+  `NaN` row.
+- Outputs of `.h5ad` input must share `obs_names`/`var_names`; the first is kept whole (`.X`, layers, other keys)
+  and the others add their embeddings. Keys every input has (from an earlier embpy run on the input) are kept once.
+
+A key new in two inputs is an error, and so is mixing the two kinds.

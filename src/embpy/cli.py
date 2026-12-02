@@ -19,6 +19,11 @@ if TYPE_CHECKING:
     from embpy import BioEmbedder
 
 
+# embed() keywords the CLI already sets; --set may not override them
+_OWN_FLAGS = {"entity_type", "model", "id_type", "pooling_strategy", "embedding_source", "missing", "output", "layer",
+              "id_column", "anndata_axis", "obs_column", "var_column", "identifiers", "input_path"}  # fmt: skip
+
+
 def _embed(a: argparse.Namespace) -> None:
     from embpy import BioEmbedder
 
@@ -38,7 +43,9 @@ def _embed(a: argparse.Namespace) -> None:
     if a.layer is not None:
         kw["layer"] = a.layer
     for item in a.set:  # KEY=VALUE, VALUE parsed as JSON when it is JSON (1, true, null, [..]), else a string
-        k, _, v = item.partition("=")
+        k, eq, v = item.partition("=")
+        if not eq or k in _OWN_FLAGS:
+            sys.exit(f"embpy embed: --set needs KEY=VALUE with a KEY that has no flag of its own, got {item!r}")
         try:
             kw[k] = json.loads(v)
         except json.JSONDecodeError:
@@ -58,16 +65,12 @@ def _embed(a: argparse.Namespace) -> None:
 
 
 def _model_extra(embedder: BioEmbedder, key: str) -> str:
-    """The pip extra a model key needs beyond ``embpy[cpu]``/``[gpu]`` ("" if none): picks a pipeline's env."""
-    from embpy.embedder_registry.extras import KEY_PREFIX_EXTRAS, WRAPPER_EXTRAS
+    from embpy.embedder_registry.extras import extra_for
     from embpy.models.singlecell_models import _SC_MODEL_REGISTRY
 
-    for prefix, extra in KEY_PREFIX_EXTRAS.items():
-        if key.startswith(prefix):
-            return extra
     seq = embedder._available_models
     cls = seq[key][0].__name__ if key in seq else getattr(_SC_MODEL_REGISTRY.get(key), "wrapper_class_name", "")
-    return WRAPPER_EXTRAS.get(cls, "")
+    return extra_for(key, cls)
 
 
 def _models(a: argparse.Namespace) -> None:
@@ -75,6 +78,8 @@ def _models(a: argparse.Namespace) -> None:
 
     e = BioEmbedder(device="cpu")
     cat = e.model_catalog(a.category)
+    if cat.empty:
+        sys.exit(f"embpy models: no models in category {a.category!r}")
     cat["extra"] = [_model_extra(e, k) for k in cat["model"]]
     cat.to_csv(sys.stdout, sep="\t", index=False)
 

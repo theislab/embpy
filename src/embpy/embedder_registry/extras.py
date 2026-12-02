@@ -16,7 +16,8 @@ by ``embpy[cpu]`` / ``embpy[gpu]`` are absent. Single-cell wrappers are keyed by
 caller falls back to naming the module from the import traceback.
 
 Used by :func:`embpy.embedder._get_model` to turn a failed optional import into
-advice a user can act on.
+advice a user can act on, and by ``embpy models`` (via :func:`extra_for`) to tell
+pipelines which environment a model needs.
 """
 
 from __future__ import annotations
@@ -52,5 +53,22 @@ WRAPPER_EXTRAS: dict[str, str] = {
 # `flashed = true`, which import flash_attn (the other `borzoi_*` keys do not).
 KEY_PREFIX_EXTRAS: dict[str, str] = {"flashzoi": "flashzoi"}
 
+# Backends no embpy extra installs (git-only, or simply not declared): install line per wrapper.
+MANUAL_BACKENDS: dict[str, str] = {
+    "MHGGNNWrapper": "git+https://github.com/GT4SD/mhg-gnn.git",
+    "MolEWrapper": "git+https://github.com/recursionpharma/mole_public.git",
+    "ScVIToolsWrapper": "scvi-tools",
+}
 
-__all__ = ["KEY_PREFIX_EXTRAS", "WRAPPER_EXTRAS"]
+
+def extra_for(key: str, wrapper_name: str) -> str:
+    """Extra a model needs beyond ``embpy[cpu]``/``[gpu]``: "" if none, "manual" if no extra provides it."""
+    for prefix, extra in KEY_PREFIX_EXTRAS.items():
+        if key.startswith(prefix):
+            return extra
+    if wrapper_name in MANUAL_BACKENDS:
+        return "manual"
+    return WRAPPER_EXTRAS.get(wrapper_name, "")
+
+
+__all__ = ["KEY_PREFIX_EXTRAS", "MANUAL_BACKENDS", "WRAPPER_EXTRAS", "extra_for"]

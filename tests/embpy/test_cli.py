@@ -80,7 +80,7 @@ def test_h5ad_id_column_found_on_var(tmp_path):
     src.write_h5ad(tmp_path / "in.h5ad")
     _embed(tmp_path / "in.h5ad", tmp_path / "out.h5ad", "morgan_fp", "--id-column", "smiles")
     out = ad.read_h5ad(tmp_path / "out.h5ad")
-    assert "X_emb__molecule__morgan_fp__pool_mean" in {*out.obsm, *out.varm, *out.uns}
+    assert "X_emb__molecule__morgan_fp__pool_mean" in out.varm
 
 
 def test_models_reports_the_extra_each_model_needs(capsys):
@@ -103,3 +103,27 @@ def test_set_passes_embed_keywords(tmp_path, monkeypatch):
     (tmp_path / "a.csv").write_text("smiles\nCCO\n")
     _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "morgan_fp", "--set", "batch_size=4", "--set", "preprocessing=none")
     assert seen["batch_size"] == 4 and seen["preprocessing"] == "none"
+
+
+def test_merge_h5ad_inputs_that_already_carry_an_embedding(tmp_path):
+    src = ad.AnnData(np.zeros((2, 1), dtype=np.float32), obs={"smiles": ["CCO", "c1ccccc1"]})
+    src.write_h5ad(tmp_path / "in.h5ad")
+    _embed(tmp_path / "in.h5ad", tmp_path / "s1.h5ad", "morgan_fp", "--id-column", "smiles")
+    for model in ("rdkit_fp", "maccs_fp"):
+        _embed(tmp_path / "s1.h5ad", tmp_path / f"{model}.h5ad", model, "--id-column", "smiles")
+    m = merge_embeddings([ad.read_h5ad(tmp_path / f"{n}.h5ad") for n in ("rdkit_fp", "maccs_fp")])
+    assert {k.split("__")[2] for k in m.obsm} == {"morgan_fp", "rdkit_fp", "maccs_fp"}
+    with pytest.raises(ValueError, match="more than one input"):  # a key new in two inputs is still a clash
+        merge_embeddings([ad.read_h5ad(tmp_path / "rdkit_fp.h5ad")] * 2 + [ad.read_h5ad(tmp_path / "s1.h5ad")])
+
+
+def test_set_rejects_own_flags_and_missing_value(tmp_path):
+    for bad in ("output=table", "batch_size"):
+        with pytest.raises(SystemExit):
+            _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "morgan_fp", "--set", bad)
+
+
+def test_models_marks_manual_backends(capsys):
+    main(["models", "--category", "single_cell"])
+    extra = dict(line.split("\t")[::2] for line in capsys.readouterr().out.splitlines()[1:])
+    assert extra["scvi"] == "manual"

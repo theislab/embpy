@@ -35,9 +35,11 @@ def _reindex(m: Any, src: pd.Index, dst: pd.Index) -> np.ndarray:
     return out
 
 
-def _add(out: AnnData, a: AnnData) -> None:
-    """Copy the embpy embedding keys of ``a`` (those in ``a.uns["embeddings"]``) into ``out``."""
+def _add(out: AnnData, a: AnnData, shared: set[str]) -> None:
+    """Copy the embpy embedding keys of ``a`` (those in ``a.uns["embeddings"]``) into ``out``, except ``shared``."""
     for k, block in a.uns.get("embeddings", {}).items():
+        if k in shared:  # carried by the common input AnnData, already in out
+            continue
         if k in out.uns["embeddings"]:
             raise ValueError(f"merge_embeddings: embedding key {k!r} appears in more than one input.")
         out.uns["embeddings"][k] = block
@@ -67,7 +69,9 @@ def merge_embeddings(adatas: Sequence[AnnData]) -> AnnData:
         obs, var = _union_frame([a.obs for a in adatas]), _union_frame([a.var for a in adatas])
         out = AnnData(X=csr_matrix((len(obs), len(var)), dtype=np.float32), obs=obs, var=var)
         _init_embedding_uns(out, placeholder=True)
-        rest = adatas
+        rest, shared = adatas, set()
+    elif any("placeholder_X" in a.uns for a in adatas):
+        raise ValueError("merge_embeddings: cannot mix standalone outputs (table input) with AnnData-attached ones.")
     else:
         first, *rest = adatas
         for a in rest:
@@ -75,6 +79,8 @@ def merge_embeddings(adatas: Sequence[AnnData]) -> AnnData:
                 raise ValueError("merge_embeddings: AnnData-attached inputs must share obs_names and var_names.")
         out = first.copy()
         _init_embedding_uns(out, placeholder=False)
+        # keys every input has came with the common input AnnData (an earlier embpy run), not from these models
+        shared = set.intersection(*(set(a.uns.get("embeddings", {})) for a in adatas))
     for a in rest:
-        _add(out, a)
+        _add(out, a, shared)
     return out

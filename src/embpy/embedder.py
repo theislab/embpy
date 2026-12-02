@@ -527,11 +527,12 @@ class BioEmbedder:
                 # works (`boltz` alone is not enough for Boltz-2, which needs
                 # `boltz[cuda]`). Fall back to the module named anywhere in the
                 # exception chain, and only then to a placeholder.
-                from .embedder_registry.extras import WRAPPER_EXTRAS
+                from .embedder_registry.extras import MANUAL_BACKENDS, extra_for
 
-                extra = WRAPPER_EXTRAS.get(getattr(WrapperClass, "__name__", ""))
-                pkg = f"embpy[{extra}]" if extra else (
-                    _missing_package_from_exception(e) or "unknown"
+                wrapper_name = getattr(WrapperClass, "__name__", "")
+                extra = extra_for(model_name, wrapper_name)
+                pkg = MANUAL_BACKENDS.get(wrapper_name) or (
+                    f"embpy[{extra}]" if extra else _missing_package_from_exception(e) or "unknown"
                 )
                 logging.error(f"Failed to load model '{model_name}': missing dependency '{pkg}'.")
                 # Keep whatever the wrapper said. It frequently knows a constraint the

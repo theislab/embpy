@@ -13,9 +13,9 @@ and this project adheres to [Semantic Versioning][].
 ### Added
 
 - `embpy` command line (`embed`, `models`, `merge`) for running embeddings as
-  pipeline steps; `embpy models` reports the pip extra each model needs, and
-  `embpy.io.merge.merge_embeddings` outer-joins per-model outputs. See
-  `docs/cli.md`.
+  pipeline steps; `embpy models` reports the pip extra each model needs
+  (`embedder_registry.extras.extra_for`), and `embpy.io.merge.merge_embeddings`
+  combines per-model outputs made in different environments. See `docs/cli.md`.
 - Protein–phenotype alignment tools: `tl.protein_phenotype_alignment`,
   `tl.alignment_summary` and `tl.cross_modal_mantel`. Compare matched protein
   and transcriptomic embeddings with a seeded Mantel permutation test,
@@ -50,8 +50,13 @@ and this project adheres to [Semantic Versioning][].
 
 ### Fixed
 
-- `embpy --version` reads only `v*` release tags. The data tag
-  `embeddings-2026-11-09` made hatch-vcs report version `10.dev9`.
+- The package version (hatch-vcs) is derived from `v<digit>*` release tags only.
+  The data tag `embeddings-2026-11-09` made it `10.dev9`.
+- `[esm3]` floors `boto3` and `[boltz]` caps `pyarrow<26`: without them uv
+  resolved boto3 0.0.3 (breaking `import accelerate`) and a pyarrow that needs
+  numpy 2 next to boltz's numpy<2.
+- A missing flashzoi or git-only backend now names the right install line in
+  `DependencyError`.
 
 - Annotation uncertainty is preserved: unrecorded ChEMBL flags are `None`, missing phase is not preclinical, and Cellosaurus sampling site no longer fills tissue of origin. Target profiles fetch complete activity evidence by default, retain every target component and expose truncation when a limit is requested. Exact-match eligibility and a parent-family identity audit make stereochemical/isotope differences explicit so callers can gate annotation transfer. The default AnnData field `drug_coconut_member` replaces the misleading `drug_is_natural_product`; see `docs/annotation_semantics.md` for the changed contracts.
 

@@ -116,6 +116,9 @@ def _all_wrapper_names_in_source() -> set[str]:
         if path.name == "extras.py":
             continue          # the table under test -- scanning it would be circular
         names.update(re.findall(r"\b([A-Za-z0-9_]+Wrapper)\b", path.read_text(encoding='utf-8')))
+    # single-cell wrappers are registered by name in SCModelCard(wrapper_class_name=...)
+    sc = registry_dir.parent / "models" / "singlecell_models.py"
+    names.update(re.findall(r'wrapper_class_name="([A-Za-z0-9_]+)"', sc.read_text(encoding="utf-8")))
     return names
 
 
