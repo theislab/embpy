@@ -804,6 +804,11 @@ class UCEWrapper(SingleCellWrapper):
     def embed_cells(self, adata: Any) -> np.ndarray:  # noqa: D102
         if self._model is None:
             raise RuntimeError("Model not loaded. Call load() first.")
+        from scipy.sparse import csr_matrix, issparse
+
+        if not issparse(adata.X):  # helical's UCE calls adata.X.toarray(), so a dense X fails
+            adata = adata.copy()
+            adata.X = csr_matrix(adata.X)
         dataset = self._model.process_data(adata)
         embs = self._model.get_embeddings(dataset)
         return np.asarray(embs, dtype=np.float32)

@@ -50,6 +50,9 @@ and this project adheres to [Semantic Versioning][].
 
 ### Fixed
 
+- UCE accepts an AnnData with a dense `.X` (helical's UCE called `.X.toarray()`
+  and failed on it).
+
 - The package version (hatch-vcs) is derived from `v<digit>*` release tags only.
   The data tag `embeddings-2026-11-09` made it `10.dev9`.
 - `[esm3]` floors `boto3` and `[boltz]` caps `pyarrow<26`: without them uv
