@@ -77,8 +77,8 @@ and this project adheres to [Semantic Versioning][].
   `run_trunk_and_structure=False` skipped the trunk too), and `embed_batch`
   swallowed the error into a length-1 zero vector. It now runs the trunk and
   skips only the structure module, creates the cache dir, and raises on failure.
-  cuEquivariance kernels are used only where boltz would use them (CUDA,
-  Ampere or newer, `cuequivariance_torch` installed).
+  cuEquivariance kernels are now enabled on CUDA GPUs of compute capability 8+
+  (Ampere or newer) when the optional `cuequivariance_torch` is installed.
 - `embpy embed` refuses an all-zero embedding from a learned model (RDKit
   fingerprints exempt), so a backend that did not run fails loudly.
 

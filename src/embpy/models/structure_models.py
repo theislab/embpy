@@ -139,18 +139,17 @@ class Boltz2Wrapper(BaseModelWrapper):
             # run_trunk_and_structure=False skipped the trunk too, leaving s/z at zero.
             run_trunk_and_structure=True,
             skip_run_structure=True,
-            # cuequivariance kernels, as boltz's own predict setup() decides: CUDA, compute capability >= 8 (Ampere+),
-            # and the optional cuequivariance_torch package (boltz[cuda], not in embpy[boltz]) installed
+            # cuequivariance kernels: boltz's predict setup() (which we don't run) requires CUDA with compute capability
+            # >= 8 (Ampere+); we also require the optional cuequivariance_torch (boltz[cuda], not in embpy[boltz])
             use_kernels=(
                 device.type == "cuda"
                 and torch.cuda.get_device_capability(device)[0] >= 8
                 and importlib.util.find_spec("cuequivariance_torch") is not None
             ),
         )
-        # trunk-only: confidence would only score placeholder input coords and affinity needs sample_atom_coords,
-        # so both are wasted or fail. Switched off after loading so the strict checkpoint load still holds.
+        # trunk-only: confidence would only score placeholder input coords. Switched off after loading so the strict
+        # checkpoint load still holds (affinity is already off: it lives in a separate checkpoint)
         self._boltz_model.confidence_prediction = False
-        self._boltz_model.affinity_prediction = False
         self._boltz_model = self._boltz_model.to(device)
         self._boltz_model.eval()
         self.device = device
