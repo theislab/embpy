@@ -97,8 +97,7 @@ class Boltz2Wrapper(BaseModelWrapper):
         checkpoint = self._cache_dir / "boltz2_conf.ckpt"
         if not checkpoint.exists():
             raise FileNotFoundError(
-                f"Boltz-2 checkpoint not found at {checkpoint}. "
-                "Run 'boltz predict --help' to trigger download."
+                f"Boltz-2 checkpoint not found at {checkpoint}. Run 'boltz predict --help' to trigger download."
             )
 
         self._ccd_path = self._cache_dir / "ccd.pkl"
@@ -135,13 +134,14 @@ class Boltz2Wrapper(BaseModelWrapper):
             ema=False,
             pairformer_args=asdict(pairformer_args),
             msa_args=asdict(msa_args),
-            # run the trunk (pairformer: the s/z we embed) but not the diffusion structure module.
-            # run_trunk_and_structure=False skipped the trunk too and returned all-zero embeddings.
+            # run the trunk (pairformer: the s/z we embed) but not the diffusion structure module;
+            # run_trunk_and_structure=False skipped the trunk too, leaving s/z at zero.
             run_trunk_and_structure=True,
             skip_run_structure=True,
+            use_kernels=device.type == "cuda",  # boltz's predict setup() turns cuequivariance kernels off on CPU
         )
-        # trunk-only: no structure, so the confidence/affinity heads (on in the checkpoint) have no coordinates to
-        # score and raise KeyError('sample_atom_coords'). Switched off after loading so strict=True still holds.
+        # trunk-only: confidence would only score placeholder input coords and affinity needs sample_atom_coords,
+        # so both are wasted or fail. Switched off after loading so the strict checkpoint load still holds.
         self._boltz_model.confidence_prediction = False
         self._boltz_model.affinity_prediction = False
         self._boltz_model = self._boltz_model.to(device)
@@ -156,12 +156,7 @@ class Boltz2Wrapper(BaseModelWrapper):
         Uses Boltz's internal data processing pipeline to create the
         required feature tensors from a single protein chain.
         """
-        yaml_content = (
-            f"sequences:\n"
-            f"  - protein:\n"
-            f"      id: A\n"
-            f"      sequence: {sequence}\n"
-        )
+        yaml_content = f"sequences:\n  - protein:\n      id: A\n      sequence: {sequence}\n"
         if not self.use_msa:  # single-sequence mode; without it boltz skips the input ("Missing MSA's")
             yaml_content += "      msa: empty\n"
 
@@ -217,8 +212,7 @@ class Boltz2Wrapper(BaseModelWrapper):
             except Exception as e:
                 logger.error("Failed to prepare Boltz-2 input: %s", e)
                 raise RuntimeError(
-                    f"Boltz-2 input preparation failed for sequence "
-                    f"(length {len(sequence)}): {e}"
+                    f"Boltz-2 input preparation failed for sequence (length {len(sequence)}): {e}"
                 ) from e
 
     def _extract_embeddings(

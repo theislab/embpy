@@ -50,7 +50,9 @@ def _embed(a: argparse.Namespace) -> None:
             kw[k] = json.loads(v)
         except json.JSONDecodeError:
             kw[k] = v
-    adata = BioEmbedder(device=a.device, organism=a.organism).embed(
+    before = set(getattr(data, "uns", {}).get("embeddings", {}))  # an .h5ad input may carry earlier runs' keys
+    embedder = BioEmbedder(device=a.device, organism=a.organism)
+    adata = embedder.embed(
         data,
         entity_type=a.entity_type,
         model=a.model,
@@ -61,26 +63,26 @@ def _embed(a: argparse.Namespace) -> None:
         output="anndata",
         **kw,
     )
-    _check_not_degenerate(adata)
+    seq = getattr(embedder, "_available_models", {})
+    fingerprints = {m for m in a.model if m in seq and seq[m][0].__name__ == "RDKitWrapper"}
+    _check_not_degenerate(adata, set(adata.uns.get("embeddings", {})) - before, fingerprints)
     adata.write_h5ad(a.output)
 
 
-def _check_not_degenerate(adata: object) -> None:
-    """Refuse all-zero embeddings (a broken backend, e.g. Boltz-2 before its fix); warn on all-identical rows."""
-    import warnings
+def _check_not_degenerate(adata: object, keys: set[str], exempt: set[str]) -> None:
+    """Refuse an all-zero embedding from a learned model: the backend did not run (e.g. Boltz-2 before its fix).
 
+    Only ``keys`` (written by this call) are checked, and not models in ``exempt``: RDKit fingerprints of tiny
+    molecules are legitimately all zero (no torsions in ethanol). Native dtype, no full-size copies.
+    """
     import numpy as np
 
     for store in (adata.obsm, adata.varm):  # type: ignore[attr-defined]
-        for k in adata.uns.get("embeddings", {}):  # type: ignore[attr-defined]
-            if k not in store:
-                continue
-            m = np.asarray(store[k], dtype=float)
-            m = m[~np.isnan(m).all(axis=1)]
-            if m.size and not np.any(m):
-                sys.exit(f"embpy embed: {k} is all zeros, so the model did not run; refusing to write it")
-            if len(m) > 1 and np.allclose(m, m[0]):
-                warnings.warn(f"{k}: every row is identical", stacklevel=2)
+        for k in keys & set(store):
+            model = k.split("__")[2] if k.count("__") >= 2 else k.removeprefix("X_")
+            m = np.asarray(store[k])
+            if model not in exempt and m.size and not np.any(m[np.isfinite(m)]):
+                sys.exit(f"embpy embed: {k} is all zeros, so the {model} backend did not run; refusing to write it")
 
 
 def _model_extra(embedder: BioEmbedder, key: str) -> str:

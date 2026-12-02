@@ -57,12 +57,14 @@ and this project adheres to [Semantic Versioning][].
   numpy 2 next to boltz's numpy<2.
 - A missing flashzoi or git-only backend now names the right install line in
   `DependencyError`.
-- Boltz-2 (`boltz2*`) returned all-zero embeddings: its "trunk-only" load
-  (`run_trunk_and_structure=False`) skipped the trunk as well. It now runs the
-  trunk and skips only the structure module. Single-sequence inputs also lacked
-  `msa: empty` (boltz skipped them), the module path moved in boltz 2.2
-  (`boltz.data.module.inferencev2`), the cache dir was never created, and a
-  failed sequence became a length-1 zero vector instead of an error.
+- Boltz-2 (`boltz2*`) never produced an embedding: every sequence failed (the
+  data module moved to `boltz.data.module.inferencev2` in boltz 2.2;
+  single-sequence inputs lacked `msa: empty`; the "trunk-only" load
+  `run_trunk_and_structure=False` skipped the trunk too), and `embed_batch`
+  swallowed the error into a length-1 zero vector. It now runs the trunk and
+  skips only the structure module, creates the cache dir, and raises on failure.
+- `embpy embed` refuses an all-zero embedding from a learned model (RDKit
+  fingerprints exempt), so a backend that did not run fails loudly.
 
 - Annotation uncertainty is preserved: unrecorded ChEMBL flags are `None`, missing phase is not preclinical, and Cellosaurus sampling site no longer fills tissue of origin. Target profiles fetch complete activity evidence by default, retain every target component and expose truncation when a limit is requested. Exact-match eligibility and a parent-family identity audit make stereochemical/isotope differences explicit so callers can gate annotation transfer. The default AnnData field `drug_coconut_member` replaces the misleading `drug_is_natural_product`; see `docs/annotation_semantics.md` for the changed contracts.
 

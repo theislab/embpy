@@ -143,3 +143,9 @@ def test_embed_refuses_all_zero_embeddings(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="all zeros"):
         _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "morgan_fp")
     assert not (tmp_path / "a.h5ad").exists()
+
+
+def test_all_zero_fingerprints_of_tiny_molecules_are_kept(tmp_path):
+    (tmp_path / "a.csv").write_text("smiles\nCCO\nCC\n")  # no torsions: a legitimately all-zero torsion_fp
+    _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "torsion_fp", "--id-column", "smiles")
+    assert not ad.read_h5ad(tmp_path / "a.h5ad").obsm["X_emb__molecule__torsion_fp__pool_mean"].any()
