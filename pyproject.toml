@@ -61,6 +61,7 @@ dependencies = [
   "session-info",
 ]
 
+scripts.embpy = "embpy.cli:main"
 scripts.embpy-static-embeddings = "embpy.scripts.package_static_embeddings:main"
 
 optional-dependencies.torch = [

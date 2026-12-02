@@ -10,9 +10,9 @@ backend, since its whole job is to explain what happens when a backend is
 missing.
 
 Only wrappers whose backend lives behind an extra appear here. Wrappers covered
-by ``embpy[cpu]`` / ``embpy[gpu]`` are absent, and so are the single-cell
-wrappers, which are resolved through ``_SC_MODEL_REGISTRY`` rather than
-``MODEL_REGISTRY``. A wrapper missing from this table is not an error: the
+by ``embpy[cpu]`` / ``embpy[gpu]`` are absent. Single-cell wrappers are keyed by
+``SCModelCard.wrapper_class_name`` (they live in ``_SC_MODEL_REGISTRY``, not
+``MODEL_REGISTRY``). A wrapper missing from this table is not an error: the
 caller falls back to naming the module from the import traceback.
 
 Used by :func:`embpy.embedder._get_model` to turn a failed optional import into
@@ -37,6 +37,15 @@ WRAPPER_EXTRAS: dict[str, str] = {
     "MiniMolWrapper": "minimol",
     "NucleotideTransformerV3Wrapper": "ntv3",
     "ScoobyWrapper": "scooby",
+    # single-cell (helical backends)
+    "Cell2SentenceWrapper": "helical",
+    "GeneformerWrapper": "helical",
+    "ScGPTWrapper": "helical",
+    "TahoeWrapper": "helical",
+    "TranscriptFormerWrapper": "helical",
+    "UCEWrapper": "helical",
+    "StackWrapper": "stack",
+    "StateEmbeddingWrapper": "state",
 }
 
 
