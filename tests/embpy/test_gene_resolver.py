@@ -465,7 +465,9 @@ class TestGetAllLocalProteinSequences:
 
 def test_pyensembl_download_is_deferred_to_first_use(monkeypatch):
     """Constructing a resolver (every BioEmbedder does) must not download the Ensembl annotation."""
-    pyensembl = pytest.importorskip("pyensembl")
+    import sys
+    import types
+
     calls = []
 
     class FakeRelease:
@@ -478,10 +480,20 @@ def test_pyensembl_download_is_deferred_to_first_use(monkeypatch):
         def index(self):
             calls.append("index")
 
-    monkeypatch.setattr(pyensembl, "EnsemblRelease", FakeRelease)
+    monkeypatch.setitem(
+        sys.modules, "pyensembl", types.SimpleNamespace(EnsemblRelease=FakeRelease)
+    )  # runs w/o pyensembl
     from embpy.resources.gene.resolver import GeneResolver
 
     resolver = GeneResolver(species="human")
     assert calls == []
     assert resolver.ensembl is resolver.ensembl  # first access downloads once, then cached
     assert calls == ["download", "index"]
+
+
+def test_resolver_built_without_init_accepts_an_ensembl_release():
+    from embpy.resources.gene.resolver import GeneResolver
+
+    r = GeneResolver.__new__(GeneResolver)  # as some fixtures do
+    r.ensembl = object()
+    assert r.ensembl is not None

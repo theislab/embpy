@@ -254,6 +254,11 @@ class GeneResolver:
     Uses pyensembl for local genomic data and APIs (Ensembl, MyGene, UniProt) for remote lookups.
     """
 
+    # class-level defaults: objects built via __new__ (tests, copies) still have them for the `ensembl` property
+    _ensembl = None
+    _auto_download = False
+    _ensembl_ready = False
+
     def __init__(
         self,
         ensembl_release: int = 109,
