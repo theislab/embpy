@@ -65,7 +65,7 @@ and this project adheres to [Semantic Versioning][].
 - The package version (hatch-vcs) is derived from `v<digit>*` release tags only,
   and only `v*` GitHub releases publish to PyPI. The data release
   `embeddings-2026-11-09` was built as version `9` and uploaded: `embpy 9` on
-  PyPI has no CLI and outranks every `0.x` release, so it should be yanked.
+  PyPI has no CLI and outranks every `0.x` release; a maintainer needs to yank it.
 - `[esm3]` floors `boto3` and `[boltz]` caps `pyarrow<26`: without them uv
   resolved boto3 0.0.3 (breaking `import accelerate`) and a pyarrow that needs
   numpy 2 next to boltz's numpy<2.
