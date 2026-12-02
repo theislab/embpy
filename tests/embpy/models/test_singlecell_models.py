@@ -242,35 +242,36 @@ class TestGeneformer:
 # =====================================================================
 
 
+def _fake_uce_gene_embeddings(monkeypatch, fn) -> None:
+    """Stand-in for helical.models.uce.gene_embeddings, so the UCE tests run without helical installed."""
+    import sys
+    import types
+
+    mod = types.ModuleType("helical.models.uce.gene_embeddings")
+    mod.load_gene_embeddings_adata = fn
+    monkeypatch.setitem(sys.modules, "helical.models.uce.gene_embeddings", mod)
+
+
 class TestUCE:
-    def test_embed_with_mock(self) -> None:
-        pytest.importorskip("helical")
+    def test_embed_with_mock(self, monkeypatch) -> None:
+        _fake_uce_gene_embeddings(monkeypatch, lambda adata, **_: (adata, {}))
         wrapper = UCEWrapper()
         wrapper._model = _make_mock_helical_model(1280)
         wrapper._model.model_dir = "/nonexistent"
         wrapper.device = "cpu"
 
-        with patch(
-            "helical.models.uce.gene_embeddings.load_gene_embeddings_adata",
-            side_effect=lambda adata, **_: (adata, {}),
-        ):
-            embs = wrapper.embed_cells(_make_real_adata())
+        embs = wrapper.embed_cells(_make_real_adata())
         assert embs.shape == (_N_CELLS, 1280)
 
-    def test_genes_without_uce_embedding_are_dropped_first(self) -> None:
+    def test_genes_without_uce_embedding_are_dropped_first(self, monkeypatch) -> None:
         """helical writes counts from the unfiltered matrix but reads them with the filtered shape: subset first."""
-        pytest.importorskip("helical")
         wrapper = UCEWrapper()
         wrapper._model = _make_mock_helical_model(1280)
         wrapper._model.model_dir = "/nonexistent"
         adata = _make_real_adata()
         keep = list(adata.var_names[:-1])  # the last gene has no UCE embedding
-
-        with patch(
-            "helical.models.uce.gene_embeddings.load_gene_embeddings_adata",
-            side_effect=lambda adata, **_: (adata[:, keep], {}),
-        ):
-            wrapper.embed_cells(adata)
+        _fake_uce_gene_embeddings(monkeypatch, lambda adata, **_: (adata[:, keep], {}))
+        wrapper.embed_cells(adata)
         seen = wrapper._model.process_data.call_args.args[0]
         assert list(seen.var_names) == keep and seen.X.shape == (_N_CELLS, len(keep))
 

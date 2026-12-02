@@ -43,9 +43,7 @@ class TestChainWalking:
         assert _missing_package_from_exception(_boltz_style_error()) == "boltz"
 
     def test_plain_exception_without_a_cause(self):
-        assert _missing_package_from_exception(
-            ModuleNotFoundError("No module named 'mamba_ssm'")
-        ) == "mamba_ssm"
+        assert _missing_package_from_exception(ModuleNotFoundError("No module named 'mamba_ssm'")) == "mamba_ssm"
 
     def test_returns_none_when_no_link_names_a_module(self):
         assert _missing_package_from_exception(ImportError("something went wrong")) is None
@@ -114,8 +112,8 @@ def _all_wrapper_names_in_source() -> set[str]:
     names: set[str] = set()
     for path in registry_dir.glob("*.py"):
         if path.name == "extras.py":
-            continue          # the table under test -- scanning it would be circular
-        names.update(re.findall(r"\b([A-Za-z0-9_]+Wrapper)\b", path.read_text(encoding='utf-8')))
+            continue  # the table under test -- scanning it would be circular
+        names.update(re.findall(r"\b([A-Za-z0-9_]+Wrapper)\b", path.read_text(encoding="utf-8")))
     # single-cell wrappers are registered by name in SCModelCard(wrapper_class_name=...)
     sc = registry_dir.parent / "models" / "singlecell_models.py"
     names.update(re.findall(r'wrapper_class_name="([A-Za-z0-9_]+)"', sc.read_text(encoding="utf-8")))
@@ -131,3 +129,24 @@ class TestDependencyErrorMessage:
     def test_the_old_placeholder_is_what_we_are_avoiding(self):
         """Documents the regression: this is what users used to be told."""
         assert "pip install unknown" in str(DependencyError(package="unknown"))
+
+
+@pytest.mark.parametrize(
+    ("key", "wrapper", "package"),
+    [
+        ("mole", "MolEWrapper", "git+https://github.com/recursionpharma/mole_public.git"),  # no extra installs it
+        ("flashzoi_v0", "BorzoiWrapper", "embpy[flashzoi]"),  # checkpoint-specific, not the wrapper's extra
+    ],
+)
+def test_get_model_names_the_install_line(key, wrapper, package):
+    from embpy.embedder import BioEmbedder
+
+    def load(self, device):
+        raise ImportError("No module named 'x'")
+
+    emb = BioEmbedder.__new__(BioEmbedder)
+    emb.model_cache, emb.organism, emb.device = {}, "human", "cpu"
+    emb._available_models = {key: (type(wrapper, (), {"__init__": lambda self, **_: None, "load": load}), key)}
+    with pytest.raises(DependencyError) as err:
+        emb._get_model(key)
+    assert err.value.package == package
