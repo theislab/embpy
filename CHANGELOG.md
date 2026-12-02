@@ -62,8 +62,10 @@ and this project adheres to [Semantic Versioning][].
   shifting each row. The wrapper now subsets to UCE's genes first; a cell embedded
   alone and inside a batch now agree (max difference 1e-7, was 0.02).
 
-- The package version (hatch-vcs) is derived from `v<digit>*` release tags only.
-  The data tag `embeddings-2026-11-09` made it `10.dev9`.
+- The package version (hatch-vcs) is derived from `v<digit>*` release tags only,
+  and only `v*` GitHub releases publish to PyPI. The data release
+  `embeddings-2026-11-09` was built as version `9` and uploaded: `embpy 9` on
+  PyPI has no CLI and outranks every `0.x` release, so it should be yanked.
 - `[esm3]` floors `boto3` and `[boltz]` caps `pyarrow<26`: without them uv
   resolved boto3 0.0.3 (breaking `import accelerate`) and a pyarrow that needs
   numpy 2 next to boltz's numpy<2.

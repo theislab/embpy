@@ -8,6 +8,8 @@ on:
 jobs:
   release:
     name: Upload release to PyPI
+    # only package releases (v0.1.2, ...): data releases such as embeddings-2026-11-09 were uploaded as embpy 9
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     environment:
       name: pypi

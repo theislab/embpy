@@ -7,7 +7,7 @@ jobs): one call embeds one table with one or more models and writes an `.h5ad`.
 embpy embed proteins.csv --entity-type sequence --id-type sequence --id-column sequence \
     --model esm2_8M -o proteins.esm2_8M.h5ad
 embpy embed drugs.csv --entity-type molecule --id-type smiles --id-column smiles \
-    --model morgan_fp --model chemberta -o drugs.h5ad
+    --model morgan_fp --model chemberta2MTR -o drugs.h5ad
 embpy merge proteins.esm2_8M.h5ad proteins.esm2_650M.h5ad -o proteins.h5ad
 embpy models --category protein
 ```
