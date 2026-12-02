@@ -285,6 +285,10 @@ class GeneResolver:
         self.chrom_folder = chromosome_folder
         self.release_version = ensembl_release
         self.species = species
+        # pyensembl's download/index (GBs into ~/.cache/pyensembl) is deferred to the first use of `.ensembl`:
+        # building a BioEmbedder for, say, molecule fingerprints must not fetch the Ensembl annotation
+        self._auto_download = auto_download
+        self._ensembl_ready = False
         self.ensembl = None
 
         # Attempt to initialize pyensembl
@@ -294,19 +298,7 @@ class GeneResolver:
             # 1. Configure the release object
             self.ensembl = pyensembl.EnsemblRelease(release=ensembl_release, species=species)
 
-            # 2. Programmatically install data if requested
-            # This replaces the need for 'pyensembl install ...' in the terminal
-            if auto_download:
-                try:
-                    # Check if data is downloaded; if not, download it.
-                    # This checks the cache directory implicitly.
-                    logging.info("Checking if Ensembl data needs downloading/indexing...")
-                    self.ensembl.download()
-                    self.ensembl.index()
-                    logging.info("pyensembl data is ready.")
-                except Exception as e:
-                    logging.warning(f"Automatic download/indexing failed: {e}")
-                    logging.warning("You may need to run 'pyensembl install' manually or check internet connection.")
+            # 2. Data is downloaded/indexed on first access (see the `ensembl` property)
 
         except ImportError:
             logging.warning(
@@ -322,6 +314,24 @@ class GeneResolver:
         # Local indexed genome (populated by download_genome())
         self._genome_fasta = None
         self._genome_dir: Path | None = None
+
+    @property
+    def ensembl(self):  # noqa: D102 - the pyensembl release, downloaded/indexed on first access
+        if self._ensembl is not None and self._auto_download and not self._ensembl_ready:
+            self._ensembl_ready = True
+            try:
+                logging.info("Checking if Ensembl data needs downloading/indexing...")
+                self._ensembl.download()
+                self._ensembl.index()
+                logging.info("pyensembl data is ready.")
+            except Exception as e:  # noqa: BLE001 - the REST fallback still works
+                logging.warning(f"Automatic download/indexing failed: {e}")
+                logging.warning("You may need to run 'pyensembl install' manually or check internet connection.")
+        return self._ensembl
+
+    @ensembl.setter
+    def ensembl(self, value) -> None:
+        self._ensembl = value
 
     # ==================================================================
     # Bulk genome download + indexed access

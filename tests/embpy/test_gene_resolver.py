@@ -461,3 +461,27 @@ class TestGetAllLocalProteinSequences:
     def test_raises_without_mart(self, resolver):
         with pytest.raises(ValueError, match="mart_file"):
             resolver.get_all_local_protein_sequences()
+
+
+def test_pyensembl_download_is_deferred_to_first_use(monkeypatch):
+    """Constructing a resolver (every BioEmbedder does) must not download the Ensembl annotation."""
+    pyensembl = pytest.importorskip("pyensembl")
+    calls = []
+
+    class FakeRelease:
+        def __init__(self, **_):
+            pass
+
+        def download(self):
+            calls.append("download")
+
+        def index(self):
+            calls.append("index")
+
+    monkeypatch.setattr(pyensembl, "EnsemblRelease", FakeRelease)
+    from embpy.resources.gene.resolver import GeneResolver
+
+    resolver = GeneResolver(species="human")
+    assert calls == []
+    assert resolver.ensembl is resolver.ensembl  # first access downloads once, then cached
+    assert calls == ["download", "index"]
