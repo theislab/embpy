@@ -197,3 +197,12 @@ def test_degenerate_guard_reads_the_model_from_provenance_and_reports_nan(tmp_pa
     a.obsm["tors"] = np.full((2, 4), np.nan)
     with pytest.raises(SystemExit, match="no embedded id"):
         _check_not_degenerate(a, {"tors"}, set())
+
+
+def test_merge_shards_of_one_model_is_a_clash_not_a_silent_drop(tmp_path):
+    (tmp_path / "a.csv").write_text("smiles\nCCO\nc1ccccc1\n")
+    (tmp_path / "b.csv").write_text("smiles\nCC(=O)O\nCCN\n")
+    for n in "ab":
+        _embed(tmp_path / f"{n}.csv", tmp_path / f"{n}.h5ad", "morgan_fp", "--id-column", "smiles")
+    with pytest.raises(ValueError, match="more than one input"):
+        merge_embeddings([ad.read_h5ad(tmp_path / f"{n}.h5ad") for n in "ab"])

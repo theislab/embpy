@@ -64,13 +64,30 @@ def merge_embeddings(adatas: Sequence[AnnData]) -> AnnData:
     Standalone outputs (embpy-built AnnData with a placeholder ``.X``) are outer-joined on their ids: each
     embedding is re-indexed to the union, with ``NaN`` rows where a model dropped an id. Outputs attached to a
     user AnnData (``.h5ad`` input) must share its obs/var names; the first is kept whole (``.X``, layers, ...)
-    and the others contribute only their embedding keys. A key present in two inputs is an error.
+    and the others contribute only their embedding keys. A key in two inputs is an error, unless every input carries it
+    unchanged (same ids and values), e.g. from a common input embedded earlier: then it is kept once.
     """
     if not adatas:
         raise ValueError("merge_embeddings: need at least one AnnData.")
     first, *rest = adatas
-    # keys every input has came with a common input (an earlier embpy run on it), not from these models: keep once
-    shared = set.intersection(*(set(a.uns.get("embeddings", {})) for a in adatas)) if rest else set()
+
+    # a key every input carries unchanged (same ids, same values) came with a common input (an earlier embpy run on
+    # it), not from these models: keep it once. The same key with other ids or values (e.g. shards) is a clash.
+    def _same(a: AnnData, k: str) -> bool:
+        for attr, names in (("obsm", "obs_names"), ("varm", "var_names")):
+            if k in getattr(first, attr) or k in getattr(a, attr):
+                if k not in getattr(first, attr) or k not in getattr(a, attr):
+                    return False
+                return getattr(a, names).equals(getattr(first, names)) and np.array_equal(
+                    np.asarray(getattr(a, attr)[k]), np.asarray(getattr(first, attr)[k]), equal_nan=True
+                )
+        try:  # .uns-stored payloads; dicts holding arrays cannot be compared with ==: treat as different (a clash)
+            return bool(a.uns["embeddings"][k] == first.uns["embeddings"][k])
+        except ValueError:
+            return False
+
+    common = set.intersection(*(set(a.uns.get("embeddings", {})) for a in adatas)) if rest else set()
+    shared = {k for k in common if all(_same(a, k) for a in rest)}
     if all("placeholder_X" in a.uns for a in adatas):
         obs, var = _union_frame([a.obs for a in adatas]), _union_frame([a.var for a in adatas])
         out = AnnData(X=csr_matrix((len(obs), len(var)), dtype=np.float32), obs=obs, var=var)

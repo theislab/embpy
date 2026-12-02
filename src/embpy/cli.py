@@ -82,12 +82,12 @@ def _check_not_degenerate(adata: object, keys: set[str], exempt: set[str]) -> No
         for k in keys & set(store):
             model = blocks.get(k, {}).get("provenance", {}).get("model", k)  # the key itself can be custom (--set key=)
             m = np.asarray(store[k])
-            if model in exempt or not m.size:
+            if not m.size:
                 continue
             finite = np.isfinite(m)
             if not finite.any():
                 sys.exit(f"embpy embed: {k} has no embedded id (every row is NaN); refusing to write it")
-            if not np.any(m[finite]):
+            if model not in exempt and not np.any(m[finite]):
                 sys.exit(f"embpy embed: {k} is all zeros, so the {model} backend did not run; refusing to write it")
 
 

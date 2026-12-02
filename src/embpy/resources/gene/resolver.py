@@ -272,7 +272,7 @@ class GeneResolver:
         species : str
             The species name (e.g., "human", "mouse"). Default is "human".
         auto_download : bool
-            If True, checks if pyensembl data is missing and downloads/indexes it automatically.
+            If True, the pyensembl data is downloaded/indexed if missing, on first use of ``ensembl`` (not here).
             (Warning: First run may take time and require internet).
         mart_file : str, optional
             Path to a local Biomart CSV file (legacy/offline mode).

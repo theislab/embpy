@@ -824,7 +824,7 @@ class UCEWrapper(SingleCellWrapper):
         from anndata import AnnData
 
         x = adata.X if issparse(adata.X) else csr_matrix(adata.X)
-        adata = AnnData(X=x.copy(), obs=adata.obs.copy(), var=adata.var.copy())
+        adata = AnnData(X=x.copy() if x is adata.X else x, obs=adata.obs.copy(), var=adata.var.copy())
         dataset = self._model.process_data(adata)
         embs = self._model.get_embeddings(dataset)
         return np.asarray(embs, dtype=np.float32)
