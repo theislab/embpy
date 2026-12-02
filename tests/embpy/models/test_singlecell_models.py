@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from embpy.models.singlecell_models import (
@@ -39,6 +40,16 @@ def _make_fake_adata():
     adata.shape = (_N_CELLS, 2000)
     adata.n_obs = _N_CELLS
     return adata
+
+
+def _make_real_adata():
+    """Small dense AnnData (UCE converts X itself), for wrappers that build a new AnnData from the input."""
+    import anndata as ad
+
+    rng = np.random.default_rng(0)
+    return ad.AnnData(
+        rng.poisson(2, (_N_CELLS, 5)).astype(np.float32), var=pd.DataFrame(index=[f"G{i}" for i in range(5)])
+    )
 
 
 def _make_mock_helical_model(emb_dim: int = _FAKE_EMB_DIM):
@@ -233,12 +244,35 @@ class TestGeneformer:
 
 class TestUCE:
     def test_embed_with_mock(self) -> None:
+        pytest.importorskip("helical")
         wrapper = UCEWrapper()
         wrapper._model = _make_mock_helical_model(1280)
+        wrapper._model.model_dir = "/nonexistent"
         wrapper.device = "cpu"
 
-        embs = wrapper.embed_cells(_make_fake_adata())
+        with patch(
+            "helical.models.uce.gene_embeddings.load_gene_embeddings_adata",
+            side_effect=lambda adata, **_: (adata, {}),
+        ):
+            embs = wrapper.embed_cells(_make_real_adata())
         assert embs.shape == (_N_CELLS, 1280)
+
+    def test_genes_without_uce_embedding_are_dropped_first(self) -> None:
+        """helical writes counts from the unfiltered matrix but reads them with the filtered shape: subset first."""
+        pytest.importorskip("helical")
+        wrapper = UCEWrapper()
+        wrapper._model = _make_mock_helical_model(1280)
+        wrapper._model.model_dir = "/nonexistent"
+        adata = _make_real_adata()
+        keep = list(adata.var_names[:-1])  # the last gene has no UCE embedding
+
+        with patch(
+            "helical.models.uce.gene_embeddings.load_gene_embeddings_adata",
+            side_effect=lambda adata, **_: (adata[:, keep], {}),
+        ):
+            wrapper.embed_cells(adata)
+        seen = wrapper._model.process_data.call_args.args[0]
+        assert list(seen.var_names) == keep and seen.X.shape == (_N_CELLS, len(keep))
 
     def test_embedding_dim(self) -> None:
         wrapper = UCEWrapper()
@@ -1406,11 +1440,12 @@ class TestSingleCellModelKwargs:
         from embpy.embedder import BioEmbedder
 
         embedder = BioEmbedder(device="cpu")
-        with patch(
-            "embpy.models.singlecell_models.get_singlecell_wrapper"
-        ) as factory:
+        with patch("embpy.models.singlecell_models.get_singlecell_wrapper") as factory:
             embedder._get_or_load_singlecell_wrapper(
-                "state", 32, "cpu", {"checkpoint": "/tmp/se600m.ckpt"},
+                "state",
+                32,
+                "cpu",
+                {"checkpoint": "/tmp/se600m.ckpt"},
             )
         assert factory.call_args.kwargs["checkpoint"] == "/tmp/se600m.ckpt"
         assert factory.call_args.kwargs["batch_size"] == 32
@@ -1421,9 +1456,7 @@ class TestSingleCellModelKwargs:
         from embpy.embedder import BioEmbedder
 
         embedder = BioEmbedder(device="cpu")
-        with patch(
-            "embpy.models.singlecell_models.get_singlecell_wrapper"
-        ) as factory:
+        with patch("embpy.models.singlecell_models.get_singlecell_wrapper") as factory:
             embedder._get_or_load_singlecell_wrapper("scgpt", 16, "cpu")
         assert factory.call_args.kwargs == {"batch_size": 16}
 
@@ -1434,18 +1467,23 @@ class TestSingleCellModelKwargs:
         from embpy.embedder import BioEmbedder
 
         embedder = BioEmbedder(device="cpu")
-        with patch(
-            "embpy.models.singlecell_models.get_singlecell_wrapper"
-        ) as factory:
+        with patch("embpy.models.singlecell_models.get_singlecell_wrapper") as factory:
             embedder._get_or_load_singlecell_wrapper(
-                "state", 32, "cpu", {"checkpoint": "/tmp/a.ckpt"},
+                "state",
+                32,
+                "cpu",
+                {"checkpoint": "/tmp/a.ckpt"},
             )
             embedder._get_or_load_singlecell_wrapper(
-                "state", 32, "cpu", {"checkpoint": "/tmp/b.ckpt"},
+                "state",
+                32,
+                "cpu",
+                {"checkpoint": "/tmp/b.ckpt"},
             )
         assert factory.call_count == 2
         assert [c.kwargs["checkpoint"] for c in factory.call_args_list] == [
-            "/tmp/a.ckpt", "/tmp/b.ckpt",
+            "/tmp/a.ckpt",
+            "/tmp/b.ckpt",
         ]
 
     def test_same_checkpoint_is_cached(self):
@@ -1454,12 +1492,13 @@ class TestSingleCellModelKwargs:
         from embpy.embedder import BioEmbedder
 
         embedder = BioEmbedder(device="cpu")
-        with patch(
-            "embpy.models.singlecell_models.get_singlecell_wrapper"
-        ) as factory:
+        with patch("embpy.models.singlecell_models.get_singlecell_wrapper") as factory:
             for _ in range(3):
                 embedder._get_or_load_singlecell_wrapper(
-                    "state", 32, "cpu", {"checkpoint": "/tmp/a.ckpt"},
+                    "state",
+                    32,
+                    "cpu",
+                    {"checkpoint": "/tmp/a.ckpt"},
                 )
         assert factory.call_count == 1
 
@@ -1511,10 +1550,7 @@ class TestStateDefaultWeights:
         """The repo also ships epoch4 and safetensors: ~29 GB if pulled whole."""
         from embpy.models.singlecell_models import StateEmbeddingWrapper
 
-        assert not any(
-            "epoch4" in f or f.endswith(".safetensors")
-            for f in StateEmbeddingWrapper.DEFAULT_HF_FILES
-        )
+        assert not any("epoch4" in f or f.endswith(".safetensors") for f in StateEmbeddingWrapper.DEFAULT_HF_FILES)
 
     def test_downloader_requests_each_file(self, tmp_path):
         from unittest.mock import patch
@@ -1529,9 +1565,7 @@ class TestStateDefaultWeights:
             folder = StateEmbeddingWrapper._download_default_weights()
 
         assert folder == str(tmp_path)
-        assert [c.kwargs["filename"] for c in dl.call_args_list] == list(
-            StateEmbeddingWrapper.DEFAULT_HF_FILES
-        )
+        assert [c.kwargs["filename"] for c in dl.call_args_list] == list(StateEmbeddingWrapper.DEFAULT_HF_FILES)
 
     def test_an_explicit_path_still_wins(self):
         """A caller who names a checkpoint must not trigger a 12 GB download."""
@@ -1540,9 +1574,7 @@ class TestStateDefaultWeights:
         from embpy.models.singlecell_models import StateEmbeddingWrapper
 
         wrapper = StateEmbeddingWrapper(checkpoint="/local/se600m.ckpt")
-        with patch.object(
-            StateEmbeddingWrapper, "_download_default_weights"
-        ) as dl:
+        with patch.object(StateEmbeddingWrapper, "_download_default_weights") as dl:
             try:
                 wrapper.load("cpu")
             except Exception:

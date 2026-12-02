@@ -35,8 +35,11 @@ def _reindex(m: Any, src: pd.Index, dst: pd.Index) -> np.ndarray:
     return out
 
 
-def _add(out: AnnData, a: AnnData, shared: set[str]) -> None:
-    """Copy the embpy embedding keys of ``a`` (those in ``a.uns["embeddings"]``) into ``out``, except ``shared``."""
+def _add(out: AnnData, a: AnnData, shared: set[str], *, aligned: bool) -> None:
+    """Copy the embpy embedding keys of ``a`` (those in ``a.uns["embeddings"]``) into ``out``, except ``shared``.
+
+    ``aligned``: ``a`` has exactly ``out``'s obs/var names, so matrices are copied as they are (names may repeat).
+    """
     for k, block in a.uns.get("embeddings", {}).items():
         if k in shared:  # carried by the common input AnnData, already in out
             continue
@@ -44,9 +47,9 @@ def _add(out: AnnData, a: AnnData, shared: set[str]) -> None:
             raise ValueError(f"merge_embeddings: embedding key {k!r} appears in more than one input.")
         out.uns["embeddings"][k] = block
         if k in a.obsm:
-            out.obsm[k] = _reindex(a.obsm[k], a.obs_names, out.obs_names)
+            out.obsm[k] = np.asarray(a.obsm[k]) if aligned else _reindex(a.obsm[k], a.obs_names, out.obs_names)
         elif k in a.varm:
-            out.varm[k] = _reindex(a.varm[k], a.var_names, out.var_names)
+            out.varm[k] = np.asarray(a.varm[k]) if aligned else _reindex(a.varm[k], a.var_names, out.var_names)
         else:  # stored in .uns (perturbation / isoform payloads)
             for c in ("uns_embeddings", "perturbations"):
                 if k in a.uns.get(c, {}):
@@ -65,22 +68,24 @@ def merge_embeddings(adatas: Sequence[AnnData]) -> AnnData:
     """
     if not adatas:
         raise ValueError("merge_embeddings: need at least one AnnData.")
+    first, *rest = adatas
+    # keys every input has came with a common input (an earlier embpy run on it), not from these models: keep once
+    shared = set.intersection(*(set(a.uns.get("embeddings", {})) for a in adatas)) if rest else set()
     if all("placeholder_X" in a.uns for a in adatas):
         obs, var = _union_frame([a.obs for a in adatas]), _union_frame([a.var for a in adatas])
         out = AnnData(X=csr_matrix((len(obs), len(var)), dtype=np.float32), obs=obs, var=var)
         _init_embedding_uns(out, placeholder=True)
-        rest, shared = adatas, set()
+        _add(out, first, set(), aligned=False)
+        aligned = False
     elif any("placeholder_X" in a.uns for a in adatas):
         raise ValueError("merge_embeddings: cannot mix standalone outputs (table input) with AnnData-attached ones.")
     else:
-        first, *rest = adatas
         for a in rest:
             if not (a.obs_names.equals(first.obs_names) and a.var_names.equals(first.var_names)):
                 raise ValueError("merge_embeddings: AnnData-attached inputs must share obs_names and var_names.")
         out = first.copy()
         _init_embedding_uns(out, placeholder=False)
-        # keys every input has came with the common input AnnData (an earlier embpy run), not from these models
-        shared = set.intersection(*(set(a.uns.get("embeddings", {})) for a in adatas))
+        aligned = True
     for a in rest:
-        _add(out, a, shared)
+        _add(out, a, shared, aligned=aligned)
     return out

@@ -819,9 +819,12 @@ class UCEWrapper(SingleCellWrapper):
             embedding_model=cfg["gene_embedding_model"],
             embeddings_path=Path(self._model.model_dir) / "protein_embeddings",
         )
-        adata = adata.copy()
-        if not issparse(adata.X):  # helical's UCE calls adata.X.toarray(), so a dense X fails
-            adata.X = csr_matrix(adata.X)
+        # a fresh AnnData, not adata.copy(): only X/obs/var are used, so layers and obsm are not duplicated.
+        # Sparse X: helical's UCE calls adata.X.toarray(), so a dense X fails.
+        from anndata import AnnData
+
+        x = adata.X if issparse(adata.X) else csr_matrix(adata.X)
+        adata = AnnData(X=x.copy(), obs=adata.obs.copy(), var=adata.var.copy())
         dataset = self._model.process_data(adata)
         embs = self._model.get_embeddings(dataset)
         return np.asarray(embs, dtype=np.float32)

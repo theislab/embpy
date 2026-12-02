@@ -31,8 +31,12 @@ def test_merge_rejects_duplicate_keys(tmp_path):
     main(["embed", str(tmp_path / "a.csv"), "--entity-type", "molecule", "--id-type", "smiles",
           "--id-column", "smiles", "--model", "morgan_fp", "-o", str(out)])  # fmt: skip
     a = ad.read_h5ad(out)
-    with pytest.raises(ValueError, match="more than one input"):
-        merge_embeddings([a, a])
+    (tmp_path / "b.csv").write_text("smiles\nCCO\n")
+    main(["embed", str(tmp_path / "b.csv"), "--entity-type", "molecule", "--id-type", "smiles",
+          "--id-column", "smiles", "--model", "rdkit_fp", "-o", str(tmp_path / "b.h5ad")])  # fmt: skip
+    b = ad.read_h5ad(tmp_path / "b.h5ad")
+    with pytest.raises(ValueError, match="more than one input"):  # morgan_fp twice, but not in every input
+        merge_embeddings([a, a, b])
 
 
 def _embed(src, out, model, *extra):
@@ -69,7 +73,7 @@ def test_merge_h5ad_inputs_keeps_the_input_object(tmp_path):
     np.testing.assert_array_equal(m.X, src.X)
     np.testing.assert_array_equal(m.layers["counts"], src.X)
     assert m.uns["note"] == "keep"
-    assert m.obsm["X_pca"].dtype == np.float64
+    np.testing.assert_array_equal(m.obsm["X_pca"], src.obsm["X_pca"])  # non-embpy keys pass through untouched
     for model in ("morgan_fp", "rdkit_fp"):
         key = f"X_emb__molecule__{model}__pool_mean"
         np.testing.assert_array_equal(m.obsm[key], ad.read_h5ad(tmp_path / f"{model}.h5ad").obsm[key])
@@ -118,9 +122,10 @@ def test_merge_h5ad_inputs_that_already_carry_an_embedding(tmp_path):
 
 
 def test_set_rejects_own_flags_and_missing_value(tmp_path):
-    for bad in ("output=table", "batch_size"):
-        with pytest.raises(SystemExit):
-            _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "morgan_fp", "--set", bad)
+    (tmp_path / "a.csv").write_text("smiles\nCCO\n")
+    for bad in ("output=table", "organism=mouse", "batch_size"):
+        with pytest.raises(SystemExit, match="--set needs KEY=VALUE"):
+            _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "morgan_fp", "--id-column", "smiles", "--set", bad)
 
 
 def test_models_marks_manual_backends(capsys):
@@ -149,3 +154,37 @@ def test_all_zero_fingerprints_of_tiny_molecules_are_kept(tmp_path):
     (tmp_path / "a.csv").write_text("smiles\nCCO\nCC\n")  # no torsions: a legitimately all-zero torsion_fp
     _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "torsion_fp", "--id-column", "smiles")
     assert not ad.read_h5ad(tmp_path / "a.h5ad").obsm["X_emb__molecule__torsion_fp__pool_mean"].any()
+
+
+def test_merge_chained_table_outputs_keeps_the_shared_key_once(tmp_path):
+    (tmp_path / "a.csv").write_text("smiles\nCCO\nc1ccccc1\n")
+    _embed(tmp_path / "a.csv", tmp_path / "s1.h5ad", "morgan_fp", "--id-column", "smiles")  # a standalone output
+    for model in ("rdkit_fp", "maccs_fp"):
+        _embed(tmp_path / "s1.h5ad", tmp_path / f"{model}.h5ad", model)  # ids: s1's obs_names (canonical SMILES)
+    m = merge_embeddings([ad.read_h5ad(tmp_path / f"{n}.h5ad") for n in ("rdkit_fp", "maccs_fp")])
+    assert {k.split("__")[2] for k in m.obsm} == {"morgan_fp", "rdkit_fp", "maccs_fp"}
+
+
+def test_merge_h5ad_inputs_with_repeated_cell_names(tmp_path):
+    src = ad.AnnData(np.zeros((3, 1), dtype=np.float32), obs={"smiles": ["CCO", "CC(=O)O", "c1ccccc1"]})
+    src.obs_names = ["c", "c", "d"]
+    src.write_h5ad(tmp_path / "in.h5ad")
+    for model in ("morgan_fp", "rdkit_fp"):
+        _embed(tmp_path / "in.h5ad", tmp_path / f"{model}.h5ad", model, "--id-column", "smiles")
+    parts = [ad.read_h5ad(tmp_path / f"{n}.h5ad") for n in ("morgan_fp", "rdkit_fp")]
+    m = merge_embeddings(parts)
+    for p in parts:
+        (k,) = set(p.uns["embeddings"])
+        np.testing.assert_array_equal(m.obsm[k], p.obsm[k])
+
+
+def test_degenerate_guard_reads_the_model_from_provenance_and_reports_nan(tmp_path):
+    from embpy.cli import _check_not_degenerate
+
+    a = ad.AnnData(np.zeros((2, 1), dtype=np.float32))
+    a.obsm["tors"] = np.zeros((2, 4))
+    a.uns["embeddings"] = {"tors": {"provenance": {"model": "torsion_fp"}}}
+    _check_not_degenerate(a, {"tors"}, {"torsion_fp"})  # custom key, exempt fingerprint: no error
+    a.obsm["tors"] = np.full((2, 4), np.nan)
+    with pytest.raises(SystemExit, match="no embedded id"):
+        _check_not_degenerate(a, {"tors"}, set())

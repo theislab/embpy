@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 # embed() keywords the CLI already sets; --set may not override them
 _OWN_FLAGS = {"entity_type", "model", "id_type", "pooling_strategy", "embedding_source", "missing", "output", "layer",
-              "id_column", "anndata_axis", "obs_column", "var_column", "identifiers", "input_path"}  # fmt: skip
+              "id_column", "anndata_axis", "obs_column", "var_column", "identifiers", "input_path", "organism"}  # fmt: skip
 
 
 def _embed(a: argparse.Namespace) -> None:
@@ -73,15 +73,21 @@ def _check_not_degenerate(adata: object, keys: set[str], exempt: set[str]) -> No
     """Refuse an all-zero embedding from a learned model: the backend did not run (e.g. Boltz-2 before its fix).
 
     Only ``keys`` (written by this call) are checked, and not models in ``exempt``: RDKit fingerprints of tiny
-    molecules are legitimately all zero (no torsions in ethanol). Native dtype, no full-size copies.
+    molecules are legitimately all zero (no torsions in ethanol). Keeps the native dtype (no float64 copy).
     """
     import numpy as np
 
+    blocks = adata.uns.get("embeddings", {})  # type: ignore[attr-defined]
     for store in (adata.obsm, adata.varm):  # type: ignore[attr-defined]
         for k in keys & set(store):
-            model = k.split("__")[2] if k.count("__") >= 2 else k.removeprefix("X_")
+            model = blocks.get(k, {}).get("provenance", {}).get("model", k)  # the key itself can be custom (--set key=)
             m = np.asarray(store[k])
-            if model not in exempt and m.size and not np.any(m[np.isfinite(m)]):
+            if model in exempt or not m.size:
+                continue
+            finite = np.isfinite(m)
+            if not finite.any():
+                sys.exit(f"embpy embed: {k} has no embedded id (every row is NaN); refusing to write it")
+            if not np.any(m[finite]):
                 sys.exit(f"embpy embed: {k} is all zeros, so the {model} backend did not run; refusing to write it")
 
 

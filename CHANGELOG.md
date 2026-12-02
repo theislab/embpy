@@ -66,11 +66,13 @@ and this project adheres to [Semantic Versioning][].
 - A missing flashzoi or git-only backend now names the right install line in
   `DependencyError`.
 - Boltz-2 (`boltz2*`) never produced an embedding: every sequence failed (the
-  data module moved to `boltz.data.module.inferencev2` in boltz 2.2;
+  data module lives in `boltz.data.module.inferencev2`, not `boltz.data.module`;
   single-sequence inputs lacked `msa: empty`; the "trunk-only" load
   `run_trunk_and_structure=False` skipped the trunk too), and `embed_batch`
   swallowed the error into a length-1 zero vector. It now runs the trunk and
   skips only the structure module, creates the cache dir, and raises on failure.
+  cuEquivariance kernels are used only where boltz would use them (CUDA,
+  Ampere or newer, `cuequivariance_torch` installed).
 - `embpy embed` refuses an all-zero embedding from a learned model (RDKit
   fingerprints exempt), so a backend that did not run fails loudly.
 

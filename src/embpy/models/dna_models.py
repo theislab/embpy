@@ -751,8 +751,8 @@ class BorzoiWrapper(BaseModelWrapper):
         # handler below flattens into "Could not load Borzoi", never naming
         # flash_attn. Checking here fails fast, before the checkpoint download, and
         # says what to install. Keyed on the checkpoint rather than the wrapper
-        # class because 8 of the 12 Borzoi keys do not need this at all, which is a
-        # distinction WRAPPER_EXTRAS (wrapper class -> extra) cannot express.
+        # class because 8 of the 12 Borzoi keys do not need this at all (the same
+        # split extras.KEY_PREFIX_EXTRAS encodes for `embpy models`).
         if "flashzoi" in self.model_name.lower() and importlib.util.find_spec("flash_attn") is None:
             raise ImportError(
                 f"'{self.model_name}' is a Flashzoi checkpoint, which runs "
