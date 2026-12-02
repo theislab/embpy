@@ -156,12 +156,6 @@ class Boltz2Wrapper(BaseModelWrapper):
         Uses Boltz's internal data processing pipeline to create the
         required feature tensors from a single protein chain.
         """
-        try:
-            from boltz.data.parse.yaml import parse_yaml
-            from boltz.data.tokenize import tokenize_structure
-        except ImportError:
-            pass
-
         yaml_content = (
             f"sequences:\n"
             f"  - protein:\n"
