@@ -90,6 +90,7 @@ class Boltz2Wrapper(BaseModelWrapper):
             ) from e
 
         self._cache_dir = Path(get_cache_path())
+        self._cache_dir.mkdir(parents=True, exist_ok=True)  # download_boltz2 assumes it exists (boltz's CLI makes it)
         logger.info("Downloading Boltz-2 data to %s (if needed)...", self._cache_dir)
         download_boltz2(self._cache_dir)
 
@@ -134,8 +135,15 @@ class Boltz2Wrapper(BaseModelWrapper):
             ema=False,
             pairformer_args=asdict(pairformer_args),
             msa_args=asdict(msa_args),
-            run_trunk_and_structure=False,
+            # run the trunk (pairformer: the s/z we embed) but not the diffusion structure module.
+            # run_trunk_and_structure=False skipped the trunk too and returned all-zero embeddings.
+            run_trunk_and_structure=True,
+            skip_run_structure=True,
         )
+        # trunk-only: no structure, so the confidence/affinity heads (on in the checkpoint) have no coordinates to
+        # score and raise KeyError('sample_atom_coords'). Switched off after loading so strict=True still holds.
+        self._boltz_model.confidence_prediction = False
+        self._boltz_model.affinity_prediction = False
         self._boltz_model = self._boltz_model.to(device)
         self._boltz_model.eval()
         self.device = device
@@ -160,6 +168,8 @@ class Boltz2Wrapper(BaseModelWrapper):
             f"      id: A\n"
             f"      sequence: {sequence}\n"
         )
+        if not self.use_msa:  # single-sequence mode; without it boltz skips the input ("Missing MSA's")
+            yaml_content += "      msa: empty\n"
 
         with tempfile.TemporaryDirectory() as tmpdir:
             tmpdir = Path(tmpdir)
@@ -189,7 +199,7 @@ class Boltz2Wrapper(BaseModelWrapper):
 
                 manifest = Manifest.load(out_dir / "processed" / "manifest.json")
 
-                from boltz.data.module import Boltz2InferenceDataModule
+                from boltz.data.module.inferencev2 import Boltz2InferenceDataModule
 
                 data_module = Boltz2InferenceDataModule(
                     manifest=manifest,
@@ -351,13 +361,11 @@ class Boltz2Wrapper(BaseModelWrapper):
         """
         results = []
         for i, seq in enumerate(inputs):
+            # no fallback vector: a placeholder of the wrong size would pass for an embedding downstream
             try:
-                emb = self.embed(seq, pooling_strategy=pooling_strategy,
-                                 output_type=output_type)
-                results.append(emb)
-            except Exception as e:  # noqa: BLE001
-                logger.warning("Boltz-2 embedding failed for sequence %d: %s", i, e)
-                results.append(np.zeros(1, dtype=np.float32))
+                results.append(self.embed(seq, pooling_strategy=pooling_strategy, output_type=output_type))
+            except Exception as e:
+                raise RuntimeError(f"Boltz-2 embedding failed for sequence {i}: {e}") from e
 
             if self.device and self.device.type == "cuda":
                 torch.cuda.empty_cache()
