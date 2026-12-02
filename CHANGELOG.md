@@ -46,6 +46,14 @@ and this project adheres to [Semantic Versioning][].
 
 ### Fixed
 
+- Boltz-2 (`boltz2*`) never produced an embedding: every sequence failed (the
+  data module moved to `boltz.data.module.inferencev2` in boltz 2.2;
+  single-sequence inputs lacked `msa: empty`; the "trunk-only" load
+  `run_trunk_and_structure=False` skipped the trunk too), and `embed_batch`
+  swallowed the error into a length-1 zero vector. It now runs the trunk and
+  skips only the structure module, creates the cache dir, uses the
+  cuequivariance kernels only on CUDA, and raises on failure.
+
 - Annotation uncertainty is preserved: unrecorded ChEMBL flags are `None`, missing phase is not preclinical, and Cellosaurus sampling site no longer fills tissue of origin. Target profiles fetch complete activity evidence by default, retain every target component and expose truncation when a limit is requested. Exact-match eligibility and a parent-family identity audit make stereochemical/isotope differences explicit so callers can gate annotation transfer. The default AnnData field `drug_coconut_member` replaces the misleading `drug_is_natural_product`; see `docs/annotation_semantics.md` for the changed contracts.
 
 - PubChem CID resolution no longer puts SMILES in the URL path (every SMILES with `/` or `\` got HTTP 400); it sends `smiles` as a query parameter. KEGG lookups no longer treat a PubChem CID as a KEGG `pubchem:` SID (CID 5291, imatinib, used to map to C02226, citraconic acid). MyGene is no longer used as a Reactome source.

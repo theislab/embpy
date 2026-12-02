@@ -132,9 +132,11 @@ class TestBoltz2WrapperBatch:
         wrapper._boltz_model = mock_model
         wrapper.model = mock_model
         wrapper.recycling_steps = 1
-        wrapper._prepare_input = MagicMock(return_value={
-            "token_pad_mask": torch.ones(1, n_tokens),
-        })
+        wrapper._prepare_input = MagicMock(
+            return_value={
+                "token_pad_mask": torch.ones(1, n_tokens),
+            }
+        )
 
         return wrapper
 
@@ -143,16 +145,43 @@ class TestBoltz2WrapperBatch:
         assert len(results) == 2
         assert all(isinstance(r, np.ndarray) for r in results)
 
-    def test_batch_error_handling(self, mock_wrapper):
-        def fail_second(seq, **kw):
-            if seq == "FAIL":
-                raise RuntimeError("test error")
-            return mock_wrapper._prepare_input(seq)
+    def test_batch_failure_raises(self, mock_wrapper):
+        """A failed sequence must not turn into a placeholder vector that passes for an embedding."""
+        mock_wrapper._prepare_input = MagicMock(side_effect=RuntimeError("test error"))
+        with pytest.raises(RuntimeError, match="sequence 0: test error"):
+            mock_wrapper.embed_batch(["MKTAYIAKQRQISFVK"])
 
-        mock_wrapper._prepare_input = MagicMock(side_effect=fail_second)
-        mock_wrapper._prepare_input.return_value = {
-            "token_pad_mask": torch.ones(1, 15),
-        }
 
-        results = mock_wrapper.embed_batch(["MKTAYIAKQRQISFVK"])
-        assert len(results) == 1
+class TestBoltz2WrapperRealPaths:
+    """Paths the mocks above skip: load arguments and the input YAML handed to boltz."""
+
+    def test_load_runs_trunk_without_structure_or_heads(self, tmp_path):
+        from embpy.models.structure_models import Boltz2Wrapper
+
+        (tmp_path / "boltz2_conf.ckpt").touch()
+        model = MagicMock()
+        with (
+            patch("boltz.main.get_cache_path", return_value=str(tmp_path)),
+            patch("boltz.main.download_boltz2"),
+            patch("boltz.model.models.boltz2.Boltz2.load_from_checkpoint", return_value=model) as load,
+        ):
+            Boltz2Wrapper().load(torch.device("cpu"))
+        kw = load.call_args.kwargs
+        assert kw["run_trunk_and_structure"] is True  # False skips the trunk: all-zero embeddings
+        assert kw["skip_run_structure"] is True
+        assert model.confidence_prediction is False and model.affinity_prediction is False
+
+    def test_single_sequence_input_declares_empty_msa(self, tmp_path):
+        from embpy.models.structure_models import Boltz2Wrapper
+
+        seen = {}
+
+        def capture(data, **_):
+            seen["yaml"] = data[0].read_text()
+            raise RuntimeError("stop")
+
+        wrapper = Boltz2Wrapper()
+        wrapper._cache_dir = tmp_path
+        with patch("boltz.main.process_inputs", side_effect=capture), pytest.raises(RuntimeError):
+            wrapper._prepare_input("MKTAYIAKQRQISFVK")
+        assert "msa: empty" in seen["yaml"]

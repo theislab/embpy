@@ -90,14 +90,14 @@ class Boltz2Wrapper(BaseModelWrapper):
             ) from e
 
         self._cache_dir = Path(get_cache_path())
+        self._cache_dir.mkdir(parents=True, exist_ok=True)  # download_boltz2 assumes it exists (boltz's CLI makes it)
         logger.info("Downloading Boltz-2 data to %s (if needed)...", self._cache_dir)
         download_boltz2(self._cache_dir)
 
         checkpoint = self._cache_dir / "boltz2_conf.ckpt"
         if not checkpoint.exists():
             raise FileNotFoundError(
-                f"Boltz-2 checkpoint not found at {checkpoint}. "
-                "Run 'boltz predict --help' to trigger download."
+                f"Boltz-2 checkpoint not found at {checkpoint}. Run 'boltz predict --help' to trigger download."
             )
 
         self._ccd_path = self._cache_dir / "ccd.pkl"
@@ -134,8 +134,16 @@ class Boltz2Wrapper(BaseModelWrapper):
             ema=False,
             pairformer_args=asdict(pairformer_args),
             msa_args=asdict(msa_args),
-            run_trunk_and_structure=False,
+            # run the trunk (pairformer: the s/z we embed) but not the diffusion structure module;
+            # run_trunk_and_structure=False skipped the trunk too, leaving s/z at zero.
+            run_trunk_and_structure=True,
+            skip_run_structure=True,
+            use_kernels=device.type == "cuda",  # boltz's predict setup() turns cuequivariance kernels off on CPU
         )
+        # trunk-only: confidence would only score placeholder input coords and affinity needs sample_atom_coords,
+        # so both are wasted or fail. Switched off after loading so the strict checkpoint load still holds.
+        self._boltz_model.confidence_prediction = False
+        self._boltz_model.affinity_prediction = False
         self._boltz_model = self._boltz_model.to(device)
         self._boltz_model.eval()
         self.device = device
@@ -148,18 +156,9 @@ class Boltz2Wrapper(BaseModelWrapper):
         Uses Boltz's internal data processing pipeline to create the
         required feature tensors from a single protein chain.
         """
-        try:
-            from boltz.data.parse.yaml import parse_yaml
-            from boltz.data.tokenize import tokenize_structure
-        except ImportError:
-            pass
-
-        yaml_content = (
-            f"sequences:\n"
-            f"  - protein:\n"
-            f"      id: A\n"
-            f"      sequence: {sequence}\n"
-        )
+        yaml_content = f"sequences:\n  - protein:\n      id: A\n      sequence: {sequence}\n"
+        if not self.use_msa:  # single-sequence mode; without it boltz skips the input ("Missing MSA's")
+            yaml_content += "      msa: empty\n"
 
         with tempfile.TemporaryDirectory() as tmpdir:
             tmpdir = Path(tmpdir)
@@ -189,7 +188,7 @@ class Boltz2Wrapper(BaseModelWrapper):
 
                 manifest = Manifest.load(out_dir / "processed" / "manifest.json")
 
-                from boltz.data.module import Boltz2InferenceDataModule
+                from boltz.data.module.inferencev2 import Boltz2InferenceDataModule
 
                 data_module = Boltz2InferenceDataModule(
                     manifest=manifest,
@@ -213,8 +212,7 @@ class Boltz2Wrapper(BaseModelWrapper):
             except Exception as e:
                 logger.error("Failed to prepare Boltz-2 input: %s", e)
                 raise RuntimeError(
-                    f"Boltz-2 input preparation failed for sequence "
-                    f"(length {len(sequence)}): {e}"
+                    f"Boltz-2 input preparation failed for sequence (length {len(sequence)}): {e}"
                 ) from e
 
     def _extract_embeddings(
@@ -351,13 +349,11 @@ class Boltz2Wrapper(BaseModelWrapper):
         """
         results = []
         for i, seq in enumerate(inputs):
+            # no fallback vector: a placeholder of the wrong size would pass for an embedding downstream
             try:
-                emb = self.embed(seq, pooling_strategy=pooling_strategy,
-                                 output_type=output_type)
-                results.append(emb)
-            except Exception as e:  # noqa: BLE001
-                logger.warning("Boltz-2 embedding failed for sequence %d: %s", i, e)
-                results.append(np.zeros(1, dtype=np.float32))
+                results.append(self.embed(seq, pooling_strategy=pooling_strategy, output_type=output_type))
+            except Exception as e:
+                raise RuntimeError(f"Boltz-2 embedding failed for sequence {i}: {e}") from e
 
             if self.device and self.device.type == "cuda":
                 torch.cuda.empty_cache()
