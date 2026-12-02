@@ -61,6 +61,15 @@ MANUAL_BACKENDS: dict[str, str] = {
 }
 
 
+# Wrappers that never use a GPU: fingerprints, hosted APIs, PCA. Static lookup tables (family "static") neither.
+CPU_ONLY_WRAPPERS = {"RDKitWrapper", "APIEmbeddingWrapper", "AlphaGenomeWrapper", "PCAEmbedding"}
+
+
+def uses_gpu(family: str, wrapper_name: str) -> bool:
+    """Whether a model's backend runs on a GPU when one is available (pipelines only request GPUs for these)."""
+    return family != "static" and wrapper_name not in CPU_ONLY_WRAPPERS
+
+
 def extra_for(key: str, wrapper_name: str) -> str:
     """Extra a model needs beyond ``embpy[cpu]``/``[gpu]``: "" if none, "manual" if no extra provides it."""
     for prefix, extra in KEY_PREFIX_EXTRAS.items():
@@ -71,4 +80,4 @@ def extra_for(key: str, wrapper_name: str) -> str:
     return WRAPPER_EXTRAS.get(wrapper_name, "")
 
 
-__all__ = ["KEY_PREFIX_EXTRAS", "MANUAL_BACKENDS", "WRAPPER_EXTRAS", "extra_for"]
+__all__ = ["CPU_ONLY_WRAPPERS", "KEY_PREFIX_EXTRAS", "MANUAL_BACKENDS", "WRAPPER_EXTRAS", "extra_for", "uses_gpu"]

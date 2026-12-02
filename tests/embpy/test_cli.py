@@ -89,9 +89,18 @@ def test_h5ad_id_column_found_on_var(tmp_path):
 
 def test_models_reports_the_extra_each_model_needs(capsys):
     main(["models"])
-    extra = dict(line.split("\t")[::2] for line in capsys.readouterr().out.splitlines()[1:])
+    extra = {r[0]: r[2] for r in (line.split("\t") for line in capsys.readouterr().out.splitlines()[1:])}
     assert extra["morgan_fp"] == "" and extra["esm2_8M"] == ""
     assert extra["scgpt"] == "helical" and extra["boltz2"] == "boltz" and extra["flashzoi_v0"] == "flashzoi"
+
+
+def test_models_reports_which_models_use_a_gpu(capsys):
+    main(["models"])
+    rows = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    gpu = {r[0]: r[3] for r in rows[1:]}
+    assert rows[0] == ["model", "family", "extra", "gpu"]
+    assert gpu["esm2_8M"] == "true" and gpu["scgpt"] == "true"
+    assert gpu["morgan_fp"] == gpu["openai_small"] == gpu["genept"] == gpu["pca"] == "false"
 
 
 def test_set_passes_embed_keywords(tmp_path, monkeypatch):
@@ -130,7 +139,7 @@ def test_set_rejects_own_flags_and_missing_value(tmp_path):
 
 def test_models_marks_manual_backends(capsys):
     main(["models", "--category", "single_cell"])
-    extra = dict(line.split("\t")[::2] for line in capsys.readouterr().out.splitlines()[1:])
+    extra = {r[0]: r[2] for r in (line.split("\t") for line in capsys.readouterr().out.splitlines()[1:])}
     assert extra["scvi"] == "manual"
 
 

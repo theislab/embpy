@@ -91,13 +91,11 @@ def _check_not_degenerate(adata: object, keys: set[str], exempt: set[str]) -> No
                 sys.exit(f"embpy embed: {k} is all zeros, so the {model} backend did not run; refusing to write it")
 
 
-def _model_extra(embedder: BioEmbedder, key: str) -> str:
-    from embpy.embedder_registry.extras import extra_for
+def _wrapper_name(embedder: BioEmbedder, key: str) -> str:
     from embpy.models.singlecell_models import _SC_MODEL_REGISTRY
 
     seq = embedder._available_models
-    cls = seq[key][0].__name__ if key in seq else getattr(_SC_MODEL_REGISTRY.get(key), "wrapper_class_name", "")
-    return extra_for(key, cls)
+    return seq[key][0].__name__ if key in seq else getattr(_SC_MODEL_REGISTRY.get(key), "wrapper_class_name", "")
 
 
 def _models(a: argparse.Namespace) -> None:
@@ -107,7 +105,11 @@ def _models(a: argparse.Namespace) -> None:
     cat = e.model_catalog(a.category)
     if cat.empty:
         sys.exit(f"embpy models: no models in category {a.category!r}")
-    cat["extra"] = [_model_extra(e, k) for k in cat["model"]]
+    from embpy.embedder_registry.extras import extra_for, uses_gpu
+
+    wrappers = [_wrapper_name(e, k) for k in cat["model"]]
+    cat["extra"] = [extra_for(k, w) for k, w in zip(cat["model"], wrappers, strict=True)]
+    cat["gpu"] = [str(uses_gpu(f, w)).lower() for f, w in zip(cat["family"], wrappers, strict=True)]
     cat.to_csv(sys.stdout, sep="\t", index=False)
 
 
@@ -148,7 +150,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     e.set_defaults(func=_embed)
 
-    m = sub.add_parser("models", help="list model keys as TSV (model, family, extra)")
+    m = sub.add_parser("models", help="list model keys as TSV (model, family, extra, gpu)")
     m.add_argument("--category", default="all")
     m.set_defaults(func=_models)
 

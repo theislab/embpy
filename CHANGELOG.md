@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning][].
 - `embpy` command line (`embed`, `models`, `merge`) for running embeddings as
   pipeline steps; `embpy models` reports the pip extra each model needs
   (`embedder_registry.extras.extra_for`), and `embpy.io.merge.merge_embeddings`
-  combines per-model outputs made in different environments. See `docs/cli.md`.
+  combines per-model outputs made in different environments. `embpy models`
+  also says whether each model uses a GPU (`extras.uses_gpu`). See `docs/cli.md`.
 - Protein–phenotype alignment tools: `tl.protein_phenotype_alignment`,
   `tl.alignment_summary` and `tl.cross_modal_mantel`. Compare matched protein
   and transcriptomic embeddings with a seeded Mantel permutation test,
@@ -50,6 +51,9 @@ and this project adheres to [Semantic Versioning][].
 
 ### Fixed
 
+- `GeneResolver` (built by every `BioEmbedder`) downloads and indexes the
+  pyensembl annotation on first use instead of in `__init__`; embedding
+  molecules no longer fetches the Ensembl annotation.
 - UCE accepts an AnnData with a dense `.X` (helical's UCE called `.X.toarray()`
   and failed on it).
 - UCE embeddings were wrong for every cell after the first whenever the data had

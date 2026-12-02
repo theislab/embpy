@@ -33,9 +33,10 @@ Gene symbols and protein ids are resolved online, and model weights download to 
 
 ## `embpy models`
 
-Prints the model catalog as TSV with columns `model`, `family` and `extra`, the pip extra a model needs on top of
+Prints the model catalog as TSV with columns `model`, `family`, `extra` and `gpu`, the pip extra a model needs on top of
 `embpy[cpu]`/`embpy[gpu]`: empty if none, `manual` if no extra installs it (scvi-tools, the git-only MHG-GNN and
-MolE). Pipelines use `extra` to send each model to an environment that has it,
+MolE). `gpu` is `false` for models that never use one (RDKit fingerprints, hosted APIs, static lookup tables, PCA),
+so pipelines can keep those off GPU queues. Pipelines use `extra` to send each model to an environment that has it,
 since some extras cannot be installed together (for example `helical` and `esm3`).
 
 ## `embpy merge`
