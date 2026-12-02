@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning][].
 
 ### Added
 
+- `embpy` command line (`embed`, `models`, `merge`) for running embeddings as
+  pipeline steps; `embpy models` reports the pip extra each model needs, and
+  `embpy.io.merge.merge_embeddings` outer-joins per-model outputs. See
+  `docs/cli.md`.
 - Protein–phenotype alignment tools: `tl.protein_phenotype_alignment`,
   `tl.alignment_summary` and `tl.cross_modal_mantel`. Compare matched protein
   and transcriptomic embeddings with a seeded Mantel permutation test,
@@ -45,6 +49,9 @@ and this project adheres to [Semantic Versioning][].
 - The `[scooby]` extra no longer lists `scooby @ git+https://github.com/gagneurlab/scooby.git`. PyPI rejects uploads with URL dependencies, so this one line would have failed the next release; the `scooby` project on PyPI is an unrelated tool, so it cannot be listed by name either. Install the model package next to the extra: `pip install "embpy[scooby]" "scooby @ git+https://github.com/gagneurlab/scooby.git"` (README, `docs/technical.md` and the `ScoobyWrapper` error messages now say so). `[tool.hatch.metadata] allow-direct-references` is gone too, so a URL dependency now fails the build instead of the upload. Guarded by `tests/embpy/test_extras_consistency.py::TestPublishableToPyPI`.
 
 ### Fixed
+
+- `embpy --version` reads only `v*` release tags. The data tag
+  `embeddings-2026-11-09` made hatch-vcs report version `10.dev9`.
 
 - Annotation uncertainty is preserved: unrecorded ChEMBL flags are `None`, missing phase is not preclinical, and Cellosaurus sampling site no longer fills tissue of origin. Target profiles fetch complete activity evidence by default, retain every target component and expose truncation when a limit is requested. Exact-match eligibility and a parent-family identity audit make stereochemical/isotope differences explicit so callers can gate annotation transfer. The default AnnData field `drug_coconut_member` replaces the misleading `drug_is_natural_product`; see `docs/annotation_semantics.md` for the changed contracts.
 

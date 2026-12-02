@@ -88,6 +88,7 @@ nav:
   - Overview: index.md
   - Getting Started: getting-started.md
   - Hands-On Workflows: hands-on.md
+  - Command Line: cli.md
   - Embedding Fusion:
       - Guide: fusion.md
       - LINCS Benchmark: fusion_benchmark_lincs.md
