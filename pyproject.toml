@@ -201,6 +201,10 @@ optional-dependencies.genome = [
 # `--no-deps` is safe here because every other esm runtime dep is already in the
 # bundle. Plain `pip install embpy[esm3]` still works, it just pins transformers.
 optional-dependencies.esm3 = [
+  # esm requires boto3 with no floor. botocore caps python-dateutil<3, so uv, preferring the newest dateutil (4.x),
+  # backtracks to boto3 0.0.3 (2014), which drags in six 1.7.3 and breaks `import accelerate` (no six.moves),
+  # i.e. every HuggingFace model in the env.
+  "boto3>=1.28",
   "esm>=3.2.0",
 ]
 # DNA/RNA sequence model wrappers.
@@ -290,6 +294,9 @@ optional-dependencies.ntv3 = [
 ]
 optional-dependencies.boltz = [
   "boltz>=2.0",
+  # boltz pins numpy<2, and pyarrow 26 needs numpy 2 at runtime without declaring it ("pyarrow requires NumPy 2.0
+  # or newer"), which breaks anndata/helical in the same env. 25.0.0 works with numpy 1.26.
+  "pyarrow<26",
 ]
 optional-dependencies.ppi = [
   "h5py",
@@ -403,6 +410,8 @@ urls.Source = "https://github.com/theislab/embpy"
 # No need to bump a version string by hand anymore.
 [tool.hatch.version]
 source = "vcs"
+# only release tags (v<digit>...) count: data tags such as `embeddings-2026-11-09` otherwise parse as version 10.dev9
+raw-options.scm.git.describe_command = [ "git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9]*" ]
 
 # ---------------------------------------------------------------------------
 # uv (https://docs.astral.sh/uv/) configuration.

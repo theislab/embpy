@@ -28,7 +28,7 @@ PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 # this distribution can satisfy both constraints".
 _GRID = [
     Version(f"{major}.{minor}.{patch}")
-    for major in range(0, 12)
+    for major in range(0, 40)  # pyarrow etc. are past 20
     for minor in (0, 1, 2, 4, 5, 8, 10, 20, 45, 48, 50, 57, 99)
     for patch in (0, 1, 6)
 ]
