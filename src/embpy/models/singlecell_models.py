@@ -804,10 +804,23 @@ class UCEWrapper(SingleCellWrapper):
     def embed_cells(self, adata: Any) -> np.ndarray:  # noqa: D102
         if self._model is None:
             raise RuntimeError("Model not loaded. Call load() first.")
+        from pathlib import Path
+
+        from helical.models.uce.gene_embeddings import load_gene_embeddings_adata  # type: ignore[import-not-found]
         from scipy.sparse import csr_matrix, issparse
 
+        # helical's UCE writes the counts file from the unfiltered adata.X but reads it back with the shape of the genes
+        # that have a UCE embedding, so whenever some genes lack one every cell after the first gets shifted counts.
+        # Keep only those genes first (helical's own filter is then a no-op).
+        cfg = self._model.config
+        adata, _ = load_gene_embeddings_adata(
+            adata=adata,
+            species=[cfg["species"]],
+            embedding_model=cfg["gene_embedding_model"],
+            embeddings_path=Path(self._model.model_dir) / "protein_embeddings",
+        )
+        adata = adata.copy()
         if not issparse(adata.X):  # helical's UCE calls adata.X.toarray(), so a dense X fails
-            adata = adata.copy()
             adata.X = csr_matrix(adata.X)
         dataset = self._model.process_data(adata)
         embs = self._model.get_embeddings(dataset)

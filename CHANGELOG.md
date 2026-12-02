@@ -52,6 +52,11 @@ and this project adheres to [Semantic Versioning][].
 
 - UCE accepts an AnnData with a dense `.X` (helical's UCE called `.X.toarray()`
   and failed on it).
+- UCE embeddings were wrong for every cell after the first whenever the data had
+  genes without a UCE gene embedding (normal for real data): helical writes the
+  counts from the unfiltered matrix but reads them with the filtered gene count,
+  shifting each row. The wrapper now subsets to UCE's genes first; a cell embedded
+  alone and inside a batch now agree (max difference 1e-7, was 0.02).
 
 - The package version (hatch-vcs) is derived from `v<digit>*` release tags only.
   The data tag `embeddings-2026-11-09` made it `10.dev9`.
