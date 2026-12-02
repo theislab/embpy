@@ -127,3 +127,19 @@ def test_models_marks_manual_backends(capsys):
     main(["models", "--category", "single_cell"])
     extra = dict(line.split("\t")[::2] for line in capsys.readouterr().out.splitlines()[1:])
     assert extra["scvi"] == "manual"
+
+
+def test_embed_refuses_all_zero_embeddings(tmp_path, monkeypatch):
+    import embpy
+
+    def zero_embed(self, data, **kw):
+        a = ad.AnnData(np.zeros((2, 1), dtype=np.float32))
+        a.obsm["X_emb__x__m__pool_mean"] = np.zeros((2, 4))
+        a.uns["embeddings"] = {"X_emb__x__m__pool_mean": {}}
+        return a
+
+    monkeypatch.setattr(embpy.BioEmbedder, "embed", zero_embed)
+    (tmp_path / "a.csv").write_text("smiles\nCCO\nCC\n")
+    with pytest.raises(SystemExit, match="all zeros"):
+        _embed(tmp_path / "a.csv", tmp_path / "a.h5ad", "morgan_fp")
+    assert not (tmp_path / "a.h5ad").exists()

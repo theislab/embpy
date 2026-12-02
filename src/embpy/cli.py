@@ -61,7 +61,26 @@ def _embed(a: argparse.Namespace) -> None:
         output="anndata",
         **kw,
     )
+    _check_not_degenerate(adata)
     adata.write_h5ad(a.output)
+
+
+def _check_not_degenerate(adata: object) -> None:
+    """Refuse all-zero embeddings (a broken backend, e.g. Boltz-2 before its fix); warn on all-identical rows."""
+    import warnings
+
+    import numpy as np
+
+    for store in (adata.obsm, adata.varm):  # type: ignore[attr-defined]
+        for k in adata.uns.get("embeddings", {}):  # type: ignore[attr-defined]
+            if k not in store:
+                continue
+            m = np.asarray(store[k], dtype=float)
+            m = m[~np.isnan(m).all(axis=1)]
+            if m.size and not np.any(m):
+                sys.exit(f"embpy embed: {k} is all zeros, so the model did not run; refusing to write it")
+            if len(m) > 1 and np.allclose(m, m[0]):
+                warnings.warn(f"{k}: every row is identical", stacklevel=2)
 
 
 def _model_extra(embedder: BioEmbedder, key: str) -> str:
