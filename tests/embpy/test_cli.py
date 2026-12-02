@@ -33,3 +33,58 @@ def test_merge_rejects_duplicate_keys(tmp_path):
     a = ad.read_h5ad(out)
     with pytest.raises(ValueError, match="more than one input"):
         merge_embeddings([a, a])
+
+
+def _embed(src, out, model, *extra):
+    main(
+        [
+            "embed",
+            str(src),
+            "--entity-type",
+            "molecule",
+            "--id-type",
+            "smiles",
+            "--model",
+            model,
+            "-o",
+            str(out),
+            *extra,
+        ]
+    )
+
+
+def test_merge_h5ad_inputs_keeps_the_input_object(tmp_path):
+    smiles = ["CCO", "c1ccccc1", "CC(=O)O"]
+    src = ad.AnnData(np.eye(3, 2, dtype=np.float32), obs={"smiles": smiles}, var={"g": ["a", "b"]})
+    src.obs_names, src.var_names = ["c0", "c1", "c2"], ["a", "b"]
+    src.layers["counts"] = src.X.copy()
+    src.obsm["X_pca"] = np.ones((3, 2))
+    src.uns["note"] = "keep"
+    src.write_h5ad(tmp_path / "in.h5ad")
+    for model in ("morgan_fp", "rdkit_fp"):
+        _embed(tmp_path / "in.h5ad", tmp_path / f"{model}.h5ad", model, "--id-column", "smiles")
+    main(["merge", str(tmp_path / "morgan_fp.h5ad"), str(tmp_path / "rdkit_fp.h5ad"), "-o", str(tmp_path / "m.h5ad")])
+    m = ad.read_h5ad(tmp_path / "m.h5ad")
+
+    np.testing.assert_array_equal(m.X, src.X)
+    np.testing.assert_array_equal(m.layers["counts"], src.X)
+    assert m.uns["note"] == "keep"
+    assert m.obsm["X_pca"].dtype == np.float64
+    for model in ("morgan_fp", "rdkit_fp"):
+        key = f"X_emb__molecule__{model}__pool_mean"
+        np.testing.assert_array_equal(m.obsm[key], ad.read_h5ad(tmp_path / f"{model}.h5ad").obsm[key])
+
+
+def test_h5ad_id_column_found_on_var(tmp_path):
+    src = ad.AnnData(np.zeros((1, 2), dtype=np.float32), var={"smiles": ["CCO", "c1ccccc1"]})
+    src.write_h5ad(tmp_path / "in.h5ad")
+    _embed(tmp_path / "in.h5ad", tmp_path / "out.h5ad", "morgan_fp", "--id-column", "smiles")
+    out = ad.read_h5ad(tmp_path / "out.h5ad")
+    assert "X_emb__molecule__morgan_fp__pool_mean" in {*out.obsm, *out.varm, *out.uns}
+
+
+def test_models_reports_the_extra_each_model_needs(capsys):
+    main(["models"])
+    extra = dict(line.split("\t")[::2] for line in capsys.readouterr().out.splitlines()[1:])
+    assert extra["morgan_fp"] == "" and extra["esm2_8M"] == ""
+    assert extra["scgpt"] == "helical" and extra["boltz2"] == "boltz" and extra["flashzoi_v0"] == "flashzoi"

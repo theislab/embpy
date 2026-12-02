@@ -1,9 +1,10 @@
-"""Combine standalone embpy AnnData outputs that were produced separately (e.g. one per model env)."""
+"""Combine embpy AnnData outputs that were produced separately (e.g. one per model env)."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from functools import reduce
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -12,46 +13,68 @@ from scipy.sparse import csr_matrix
 
 from .exporters import _init_embedding_uns
 
-_PLACEHOLDERS = {"embpy_placeholder_obs", "embpy_placeholder_feature"}
-_COLLECTIONS = ("embeddings", "uns_embeddings", "perturbations")
+_PLACEHOLDERS = {"embpy_placeholder_obs", "embpy_placeholder_feature"}  # see exporters._standalone_anndata_many
 
 
 def _union_frame(frames: Sequence[pd.DataFrame]) -> pd.DataFrame:
-    names = list(dict.fromkeys(n for f in frames for n in f.index))
-    real = [n for n in names if n not in _PLACEHOLDERS]
-    out = reduce(lambda a, b: a.combine_first(b), frames).reindex(real or names)
-    out.index.name = next((f.index.name for f in frames if not set(f.index) <= _PLACEHOLDERS), frames[0].index.name)
-    return out
+    real = [f for f in frames if not set(f.index) <= _PLACEHOLDERS]
+    if len({f.index.name for f in real}) > 1:
+        raise ValueError(
+            f"merge_embeddings: inputs use different id schemes {sorted({str(f.index.name) for f in real})}."
+        )
+    frames = real or frames[:1]
+    out = reduce(lambda a, b: a.combine_first(b), frames)  # first input wins on conflicting annotation values
+    return out.reindex(list(dict.fromkeys(n for f in frames for n in f.index))).rename_axis(frames[0].index.name)
 
 
-def _reindex(m: np.ndarray, src: pd.Index, dst: pd.Index) -> np.ndarray:
-    out = np.full((len(dst), m.shape[1]), np.nan, dtype=np.float32)
+def _reindex(m: Any, src: pd.Index, dst: pd.Index) -> np.ndarray:
+    m = np.asarray(m)
+    out = np.full((len(dst), m.shape[1]), np.nan, dtype=np.result_type(m.dtype, np.float32))
     pos = dst.get_indexer(src)
-    out[pos[pos >= 0]] = np.asarray(m)[pos >= 0]
+    out[pos[pos >= 0]] = m[pos >= 0]
     return out
+
+
+def _add(out: AnnData, a: AnnData) -> None:
+    """Copy the embpy embedding keys of ``a`` (those in ``a.uns["embeddings"]``) into ``out``."""
+    for k, block in a.uns.get("embeddings", {}).items():
+        if k in out.uns["embeddings"]:
+            raise ValueError(f"merge_embeddings: embedding key {k!r} appears in more than one input.")
+        out.uns["embeddings"][k] = block
+        if k in a.obsm:
+            out.obsm[k] = _reindex(a.obsm[k], a.obs_names, out.obs_names)
+        elif k in a.varm:
+            out.varm[k] = _reindex(a.varm[k], a.var_names, out.var_names)
+        else:  # stored in .uns (perturbation / isoform payloads)
+            for c in ("uns_embeddings", "perturbations"):
+                if k in a.uns.get(c, {}):
+                    out.uns[c][k] = a.uns[c][k]
+        if k in a.uns:
+            out.uns[k] = a.uns[k]
 
 
 def merge_embeddings(adatas: Sequence[AnnData]) -> AnnData:
-    """Outer-join standalone embpy AnnData objects on their entity ids.
+    """Merge embpy outputs of the same entities, one embedding key at a time.
 
-    ``.obsm``/``.varm`` matrices are re-indexed to the union of ids (NaN rows where a model
-    dropped an id) and the ``.uns`` embedding blocks are unioned. Keys must not collide:
-    embpy keys embed entity type, model and pooling, so the same model twice is an error.
+    Standalone outputs (embpy-built AnnData with a placeholder ``.X``) are outer-joined on their ids: each
+    embedding is re-indexed to the union, with ``NaN`` rows where a model dropped an id. Outputs attached to a
+    user AnnData (``.h5ad`` input) must share its obs/var names; the first is kept whole (``.X``, layers, ...)
+    and the others contribute only their embedding keys. A key present in two inputs is an error.
     """
     if not adatas:
         raise ValueError("merge_embeddings: need at least one AnnData.")
-    obs, var = _union_frame([a.obs for a in adatas]), _union_frame([a.var for a in adatas])
-    out = AnnData(X=csr_matrix((len(obs), len(var)), dtype=np.float32), obs=obs, var=var)
-    _init_embedding_uns(out, placeholder=True)
-    for a in adatas:
-        for attr, src, dst in (("obsm", a.obs_names, out.obs_names), ("varm", a.var_names, out.var_names)):
-            for k, m in getattr(a, attr).items():
-                if k in getattr(out, attr):
-                    raise ValueError(f"merge_embeddings: embedding key {k!r} appears in more than one input.")
-                getattr(out, attr)[k] = _reindex(m, src, dst)
-        for c in _COLLECTIONS:
-            out.uns[c].update(a.uns.get(c, {}))
-        for k in a.uns.get("embeddings", {}):
-            if k in a.uns:
-                out.uns[k] = a.uns[k]
+    if all("placeholder_X" in a.uns for a in adatas):
+        obs, var = _union_frame([a.obs for a in adatas]), _union_frame([a.var for a in adatas])
+        out = AnnData(X=csr_matrix((len(obs), len(var)), dtype=np.float32), obs=obs, var=var)
+        _init_embedding_uns(out, placeholder=True)
+        rest = adatas
+    else:
+        first, *rest = adatas
+        for a in rest:
+            if not (a.obs_names.equals(first.obs_names) and a.var_names.equals(first.var_names)):
+                raise ValueError("merge_embeddings: AnnData-attached inputs must share obs_names and var_names.")
+        out = first.copy()
+        _init_embedding_uns(out, placeholder=False)
+    for a in rest:
+        _add(out, a)
     return out

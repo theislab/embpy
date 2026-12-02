@@ -48,5 +48,9 @@ WRAPPER_EXTRAS: dict[str, str] = {
     "StateEmbeddingWrapper": "state",
 }
 
+# Extras that depend on the checkpoint, not the wrapper: the `flashzoi_*` keys are Borzoi checkpoints with
+# `flashed = true`, which import flash_attn (the other `borzoi_*` keys do not).
+KEY_PREFIX_EXTRAS: dict[str, str] = {"flashzoi": "flashzoi"}
 
-__all__ = ["WRAPPER_EXTRAS"]
+
+__all__ = ["KEY_PREFIX_EXTRAS", "WRAPPER_EXTRAS"]
