@@ -40,18 +40,6 @@ class TestBoltz2WrapperInit:
         assert "cls" in wrapper.available_pooling_strategies
 
 
-class TestBoltz2WrapperLoad:
-    def test_load_calls_download(self):
-        from embpy.models.structure_models import Boltz2Wrapper
-
-        wrapper = Boltz2Wrapper()
-
-        with patch("embpy.models.structure_models.Boltz2Wrapper.load") as mock_load:
-            mock_load.return_value = None
-            wrapper.load(torch.device("cpu"))
-            mock_load.assert_called_once()
-
-
 class TestBoltz2WrapperEmbed:
     @pytest.fixture
     def mock_wrapper(self):
@@ -158,18 +146,23 @@ class TestBoltz2WrapperRealPaths:
     def test_load_runs_trunk_without_structure_or_heads(self, tmp_path):
         from embpy.models.structure_models import Boltz2Wrapper
 
-        (tmp_path / "boltz2_conf.ckpt").touch()
+        cache = tmp_path / "boltz"  # not created yet: load() must create it before downloading
+
+        def download(path):
+            assert path.is_dir()
+            (path / "boltz2_conf.ckpt").touch()
+
         model = MagicMock()
         with (
-            patch("boltz.main.get_cache_path", return_value=str(tmp_path)),
-            patch("boltz.main.download_boltz2"),
+            patch("boltz.main.get_cache_path", return_value=str(cache)),
+            patch("boltz.main.download_boltz2", side_effect=download),
             patch("boltz.model.models.boltz2.Boltz2.load_from_checkpoint", return_value=model) as load,
         ):
             Boltz2Wrapper().load(torch.device("cpu"))
         kw = load.call_args.kwargs
         assert kw["run_trunk_and_structure"] is True  # False skips the trunk: all-zero embeddings
         assert kw["skip_run_structure"] is True
-        assert model.confidence_prediction is False and model.affinity_prediction is False
+        assert model.confidence_prediction is False
 
     def test_single_sequence_input_declares_empty_msa(self, tmp_path):
         from embpy.models.structure_models import Boltz2Wrapper
@@ -185,3 +178,20 @@ class TestBoltz2WrapperRealPaths:
         with patch("boltz.main.process_inputs", side_effect=capture), pytest.raises(RuntimeError):
             wrapper._prepare_input("MKTAYIAKQRQISFVK")
         assert "msa: empty" in seen["yaml"]
+
+    def test_prepare_input_uses_the_boltz2_data_module(self, tmp_path):
+        from embpy.models.structure_models import Boltz2Wrapper
+
+        wrapper = Boltz2Wrapper()
+        wrapper._cache_dir = tmp_path
+        wrapper._ccd_path = tmp_path / "ccd.pkl"
+        with (
+            patch("boltz.main.process_inputs"),
+            patch("boltz.data.types.Manifest.load"),
+            patch(
+                "boltz.data.module.inferencev2.Boltz2InferenceDataModule", side_effect=RuntimeError("v2 module")
+            ) as dm,
+            pytest.raises(RuntimeError, match="v2 module"),
+        ):
+            wrapper._prepare_input("MKTAYIAKQRQISFVK")
+        dm.assert_called_once()

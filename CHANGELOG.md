@@ -52,8 +52,8 @@ and this project adheres to [Semantic Versioning][].
   `run_trunk_and_structure=False` skipped the trunk too), and `embed_batch`
   swallowed the error into a length-1 zero vector. It now runs the trunk and
   skips only the structure module, creates the cache dir, and raises on failure.
-  cuEquivariance kernels are used only where boltz would use them (CUDA,
-  Ampere or newer, `cuequivariance_torch` installed).
+  cuEquivariance kernels are now enabled on CUDA GPUs of compute capability 8+
+  (Ampere or newer) when the optional `cuequivariance_torch` is installed.
 
 - Annotation uncertainty is preserved: unrecorded ChEMBL flags are `None`, missing phase is not preclinical, and Cellosaurus sampling site no longer fills tissue of origin. Target profiles fetch complete activity evidence by default, retain every target component and expose truncation when a limit is requested. Exact-match eligibility and a parent-family identity audit make stereochemical/isotope differences explicit so callers can gate annotation transfer. The default AnnData field `drug_coconut_member` replaces the misleading `drug_is_natural_product`; see `docs/annotation_semantics.md` for the changed contracts.
 
