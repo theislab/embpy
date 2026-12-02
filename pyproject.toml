@@ -410,7 +410,7 @@ urls.Source = "https://github.com/theislab/embpy"
 # No need to bump a version string by hand anymore.
 [tool.hatch.version]
 source = "vcs"
-# only release tags (v<digit>...) count: data tags such as `embeddings-2026-11-09` otherwise parse as version 10.dev9
+# only release tags (v<digit>...) count: data tags such as `embeddings-2026-11-09` otherwise parse as version 9 (or 10.devN after them)
 raw-options.scm.git.describe_command = [ "git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9]*" ]
 
 # ---------------------------------------------------------------------------
