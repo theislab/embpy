@@ -11,7 +11,7 @@ from sklearn.exceptions import NotFittedError  # noqa: E402
 
 from embpy.io.result import EmbeddingProvenance, EmbeddingResult  # noqa: E402
 from embpy.tl.benchmark import benchmark_fusion  # noqa: E402
-from embpy.tl.fusion import FusionConfig, LateFusion  # noqa: E402
+from embpy.tl.fusion import EarlyFusion, FusionConfig, LateFusion  # noqa: E402
 from embpy.tl.fusion.neural._multimodal import (  # noqa: E402
     EarlyFusionNetwork,
     LateFusionNetwork,
@@ -438,3 +438,60 @@ def test_late_fusion_runs_inside_benchmark_fusion(views_and_target):
     late_r2 = result.scores.query("configuration == 'late'")["r2"].mean()
     uni_r2 = result.scores.query("configuration == 'uni:mol'")["r2"].mean()
     assert late_r2 > uni_r2  # the target needs both modalities
+
+
+# ---------------------------------------------------------------------------
+# EarlyFusion (operator)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def interaction_views():
+    """y = a_0 * b_0 + noise: only usable when the modalities are combined."""
+    rng = np.random.default_rng(10)
+    n = 400
+    ids = [f"e{i}" for i in range(n)]
+    a, b = rng.normal(size=(n, 3)), rng.normal(size=(n, 2))
+    y = pd.Series(a[:, 0] * b[:, 0] + 0.1 * rng.normal(size=n), index=ids)
+    return {"mol": _view(a, ids, "mol"), "target": _view(b, ids, "target")}, y
+
+
+def test_early_fusion_fit_transform(views_and_target):
+    views, y = views_and_target
+    op = EarlyFusion(**FAST).fit(views, y)
+    out = op.transform(views)
+    assert out.matrix.shape == (160, 8)  # same width as LateFusion
+    assert out.provenance.extra["fusion"]["fusion"] == "early"
+    assert op.predict(views).shape == (160,)
+
+
+def test_early_fusion_one_view_equals_late_fusion_one_view(views_and_target):
+    views, y = views_and_target
+    one = {"mol": views["mol"]}
+    early = EarlyFusion(**FAST).fit(one, y).transform(one).matrix
+    late = LateFusion(**FAST).fit(one, y).transform(one).matrix
+    np.testing.assert_array_equal(early, late)
+
+
+def test_early_fusion_has_only_the_cross_modal_parameters_extra(views_and_target):
+    views, y = views_and_target
+    early = EarlyFusion(**FAST).fit(views, y)
+    late = LateFusion(**FAST).fit(views, y)
+    m, hidden, comps = 2, FAST["hidden_dim"], FAST["n_components"]
+    assert early.n_trainable_parameters_ - late.n_trainable_parameters_ == m * (m - 1) * hidden * comps
+
+
+def test_early_beats_late_on_an_interaction_inside_benchmark_fusion(interaction_views):
+    views, y = interaction_views
+    settings = {**FAST, "n_components": 8, "hidden_dim": 32, "epochs": 150}
+    result = benchmark_fusion(
+        views,
+        y,
+        fusions={"early": EarlyFusion(**settings), "late": LateFusion(**settings)},
+        include_single=False,
+        cv=2,
+        tune=False,
+    )
+    r2 = result.scores.groupby("configuration")["r2"].mean()
+    assert r2["late"] < 0.1
+    assert r2["early"] > r2["late"] + 0.5

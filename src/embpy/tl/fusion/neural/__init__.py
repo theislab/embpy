@@ -3,6 +3,6 @@
 from .concat import ConcatMLPFusion
 from .deepsets import DeepSetsFusion
 from .gated import GatedFusion
-from .multimodal import LateFusion
+from .multimodal import EarlyFusion, LateFusion
 
-__all__ = ["ConcatMLPFusion", "DeepSetsFusion", "GatedFusion", "LateFusion"]
+__all__ = ["ConcatMLPFusion", "DeepSetsFusion", "GatedFusion", "EarlyFusion", "LateFusion"]

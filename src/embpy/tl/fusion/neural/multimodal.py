@@ -9,7 +9,7 @@ import pandas as pd
 from embpy.tl.fusion._base import BaseFusion, fused_result
 from embpy.tl.fusion._preprocessing import fit_preprocessing, transform_preprocessing
 
-__all__ = ["LateFusion"]
+__all__ = ["EarlyFusion", "LateFusion"]
 
 
 class _MultimodalFusion(BaseFusion):
@@ -191,3 +191,23 @@ class LateFusion(_MultimodalFusion):
         from embpy.tl.fusion.neural._multimodal import LateFusionNetwork
 
         return LateFusionNetwork
+
+
+class EarlyFusion(_MultimodalFusion):
+    """Early fusion: same encoders, modalities mixed before the nonlinearity (``sum_i U_i + R + S``).
+
+    Wraps :class:`~embpy.tl.fusion.neural._multimodal.EarlyFusionNetwork`: the
+    encoders' outputs are concatenated and pass through one dense projection,
+    so the representation can contain cross-modal interaction terms. Late
+    fusion is the special case with the cross-modal weights at zero; with the
+    same parameters, the two differ only in those weights. Fitted on a single
+    view it is identical to :class:`LateFusion` on that view (same
+    architecture, same seeded initial weights).
+    """
+
+    _kind = "early"
+
+    def _network_class(self):
+        from embpy.tl.fusion.neural._multimodal import EarlyFusionNetwork
+
+        return EarlyFusionNetwork
