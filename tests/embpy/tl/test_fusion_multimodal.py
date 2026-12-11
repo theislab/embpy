@@ -4,7 +4,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from embpy.tl.fusion.neural._multimodal import ModalityEncoders  # noqa: E402
+from embpy.tl.fusion.neural._multimodal import LateFusionNetwork, ModalityEncoders  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # ModalityEncoders
@@ -60,3 +60,78 @@ def test_encoders_reject_bad_input():
         enc([torch.randn(4, 5)])
     with pytest.raises(ValueError, match="Modality 1"):
         enc([torch.randn(4, 5), torch.randn(4, 4)])
+
+
+# ---------------------------------------------------------------------------
+# LateFusionNetwork
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def late():
+    torch.manual_seed(1)
+    return LateFusionNetwork([5, 3], hidden_dim=8, n_components=4, target_dim=2)
+
+
+def test_late_shapes(late):
+    a, b = torch.randn(6, 5), torch.randn(6, 3)
+    features, weights = late.encode([a, b])
+    assert tuple(features.shape) == (6, 8) and weights is None
+    assert tuple(late([a, b]).shape) == (6, 2)
+
+
+def test_late_is_strictly_additive(late):
+    """f(a,b) + f(a',b') == f(a,b') + f(a',b): no term depends on both modalities."""
+    a, a2 = torch.randn(6, 5), torch.randn(6, 5)
+    b, b2 = torch.randn(6, 3), torch.randn(6, 3)
+    with torch.no_grad():
+        lhs = late([a, b]) + late([a2, b2])
+        rhs = late([a, b2]) + late([a2, b])
+    torch.testing.assert_close(lhs, rhs)
+
+
+def test_late_contributions_sum_to_prediction(late):
+    a, b = torch.randn(6, 5), torch.randn(6, 3)
+    with torch.no_grad():
+        parts = late.contributions([a, b])
+        assert tuple(parts.shape) == (2, 6, 2)
+        torch.testing.assert_close(parts.sum(0) + late.head.bias, late([a, b]))
+        # modality 0's term ignores modality 1's input
+        torch.testing.assert_close(parts[0], late.contributions([a, torch.randn(6, 3)])[0])
+
+
+def test_late_with_one_modality_is_unimodal():
+    torch.manual_seed(2)
+    uni = LateFusionNetwork([5], hidden_dim=8, n_components=4, target_dim=1)
+    assert tuple(uni([torch.randn(3, 5)]).shape) == (3, 1)
+    assert len(uni.encoders.encoders) == 1
+
+
+def test_late_can_fit_an_additive_target_but_not_an_interaction():
+    """On held-out data: y = a + b is fitted, y = a * b is not (no better than the mean).
+
+    Scored on new samples because in-sample an additive model can overfit the
+    noise of a * b (train R^2 ~0.3 here, held-out below 0).
+    """
+    torch.manual_seed(3)
+    a, b = torch.randn(512, 1), torch.randn(512, 1)
+    a_test, b_test = torch.randn(4096, 1), torch.randn(4096, 1)
+
+    def held_out_r2(target):
+        y, y_test = target(a, b), target(a_test, b_test)
+        net = LateFusionNetwork([1, 1], hidden_dim=32, n_components=16, target_dim=1)
+        opt = torch.optim.Adam(net.parameters(), lr=1e-2)
+        for _ in range(400):
+            opt.zero_grad()
+            torch.nn.functional.mse_loss(net([a, b]), y).backward()
+            opt.step()
+        with torch.no_grad():
+            return 1 - torch.nn.functional.mse_loss(net([a_test, b_test]), y_test).item() / y_test.var().item()
+
+    assert held_out_r2(lambda a, b: a + b) > 0.95
+    assert held_out_r2(lambda a, b: a * b) < 0.05
+
+
+def test_late_rejects_bad_sizes():
+    with pytest.raises(ValueError, match="positive"):
+        LateFusionNetwork([5], hidden_dim=8, n_components=0, target_dim=1)

@@ -74,3 +74,68 @@ class ModalityEncoders(nn.Module):
             if x.ndim != 2 or x.shape[1] != width:
                 raise ValueError(f"Modality {i} must have shape (batch, {width}), got {tuple(x.shape)}.")
         return [encoder(x) for encoder, x in zip(self.encoders, blocks, strict=True)]
+
+
+class LateFusionNetwork(nn.Module):
+    """Strictly additive fusion: ``f(x) = sum_i f_i(x_i)``, no cross-modal interaction.
+
+    Each modality ``i`` is encoded on its own (:class:`ModalityEncoders`), then
+    projected to ``z_i = GELU(W_i h_i)`` of width ``n_components``. The prediction
+    is one linear head on the concatenation ``[z_1, ..., z_M]``, which equals
+    ``sum_i A_i z_i + b``: a sum of per-modality terms, because ``z_i`` depends
+    on ``x_i`` only. The model can therefore use each modality's unique and the
+    shared information (``sum_i U_i + R``) but not synergy, which needs an
+    interaction between modalities. With one modality it is the unimodal model
+    (``U_i + R``) with exactly the same encoder.
+
+    Parameters
+    ----------
+    widths, hidden_dim, n_layers
+        Passed to :class:`ModalityEncoders`.
+    n_components
+        Width of each modality's representation ``z_i``.
+    target_dim
+        Number of regression targets.
+    """
+
+    def __init__(
+        self,
+        widths: Sequence[int],
+        hidden_dim: int,
+        n_components: int,
+        target_dim: int,
+        n_layers: int = 2,
+    ):
+        super().__init__()
+        if n_components < 1 or target_dim < 1:
+            raise ValueError("n_components and target_dim must be positive.")
+        self.encoders = ModalityEncoders(widths, hidden_dim, n_layers)
+        self.projections = nn.ModuleList(
+            [nn.Sequential(nn.Linear(hidden_dim, n_components), nn.GELU()) for _ in self.encoders.widths]
+        )
+        self.head = nn.Linear(n_components * len(self.encoders.widths), target_dim)
+
+    def encode(self, blocks: Sequence[torch.Tensor]) -> tuple[torch.Tensor, None]:
+        """Concatenated per-modality representations ``[z_1, ..., z_M]``.
+
+        Returns ``(features, None)``: features of shape
+        ``(batch, M * n_components)``; there are no fusion weights to report.
+        """
+        hidden = self.encoders(blocks)
+        return torch.cat([proj(h) for proj, h in zip(self.projections, hidden, strict=True)], dim=1), None
+
+    def forward(self, blocks: Sequence[torch.Tensor]) -> torch.Tensor:
+        """Prediction ``sum_i A_i z_i + b``, shape ``(batch, target_dim)``."""
+        features, _ = self.encode(blocks)
+        return self.head(features)
+
+    def contributions(self, blocks: Sequence[torch.Tensor]) -> torch.Tensor:
+        """Each modality's additive term ``A_i z_i``, shape ``(M, batch, target_dim)``.
+
+        Summing over the first axis and adding ``head.bias`` gives the prediction.
+        """
+        features, _ = self.encode(blocks)
+        width = features.shape[1] // len(self.encoders.widths)
+        parts = features.split(width, dim=1)
+        weights = self.head.weight.split(width, dim=1)
+        return torch.stack([z @ w.T for z, w in zip(parts, weights, strict=True)])
