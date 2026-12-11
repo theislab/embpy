@@ -4,7 +4,11 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from embpy.tl.fusion.neural._multimodal import LateFusionNetwork, ModalityEncoders  # noqa: E402
+from embpy.tl.fusion.neural._multimodal import (  # noqa: E402
+    EarlyFusionNetwork,
+    LateFusionNetwork,
+    ModalityEncoders,
+)
 
 # ---------------------------------------------------------------------------
 # ModalityEncoders
@@ -135,3 +139,94 @@ def test_late_can_fit_an_additive_target_but_not_an_interaction():
 def test_late_rejects_bad_sizes():
     with pytest.raises(ValueError, match="positive"):
         LateFusionNetwork([5], hidden_dim=8, n_components=0, target_dim=1)
+
+
+# ---------------------------------------------------------------------------
+# EarlyFusionNetwork
+# ---------------------------------------------------------------------------
+
+
+def _train_held_out_r2(make_net, target, steps=600, lr=3e-3):
+    torch.manual_seed(4)
+    a, b = torch.randn(1024, 1), torch.randn(1024, 1)
+    a_test, b_test = torch.randn(4096, 1), torch.randn(4096, 1)
+    y, y_test = target(a, b), target(a_test, b_test)
+    net = make_net()
+    opt = torch.optim.Adam(net.parameters(), lr=lr)
+    for _ in range(steps):
+        opt.zero_grad()
+        torch.nn.functional.mse_loss(net([a, b]), y).backward()
+        opt.step()
+    net.eval()
+    with torch.no_grad():
+        return 1 - torch.nn.functional.mse_loss(net([a_test, b_test]), y_test).item() / y_test.var().item()
+
+
+@pytest.fixture
+def early():
+    torch.manual_seed(5)
+    return EarlyFusionNetwork([5, 3], hidden_dim=8, n_components=4, target_dim=2)
+
+
+def test_early_shapes(early):
+    a, b = torch.randn(6, 5), torch.randn(6, 3)
+    features, weights = early.encode([a, b])
+    assert tuple(features.shape) == (6, 8) and weights is None  # M * n_components, as late
+    assert tuple(early([a, b]).shape) == (6, 2)
+
+
+def test_early_is_not_additive(early):
+    """The identity that holds for late fusion fails: modalities interact."""
+    a, a2 = torch.randn(6, 5), torch.randn(6, 5)
+    b, b2 = torch.randn(6, 3), torch.randn(6, 3)
+    with torch.no_grad():
+        gap = (early([a, b]) + early([a2, b2]) - early([a, b2]) - early([a2, b])).abs().max()
+    assert gap > 1e-4
+
+
+def test_late_is_nested_in_early(late):
+    """Early with zero cross-modal blocks reproduces late fusion exactly."""
+    nested = EarlyFusionNetwork.from_late(late)
+    a, b = torch.randn(6, 5), torch.randn(6, 3)
+    with torch.no_grad():
+        torch.testing.assert_close(nested([a, b]), late([a, b]))
+        torch.testing.assert_close(nested.encode([a, b])[0], late.encode([a, b])[0])
+
+
+def _n_parameters(net):
+    return sum(p.numel() for p in net.parameters())
+
+
+def test_early_extra_parameters_are_exactly_the_cross_modal_blocks():
+    widths, hidden, comps = [5, 3], 8, 4
+    late = LateFusionNetwork(widths, hidden, comps, target_dim=2)
+    early = EarlyFusionNetwork(widths, hidden, comps, target_dim=2)
+    m = len(widths)
+    assert _n_parameters(early) - _n_parameters(late) == m * (m - 1) * hidden * comps
+
+
+def test_early_with_one_modality_equals_late_size():
+    late = LateFusionNetwork([5], 8, 4, target_dim=1)
+    early = EarlyFusionNetwork([5], 8, 4, target_dim=1)
+    assert _n_parameters(early) == _n_parameters(late)
+
+
+def test_early_fits_an_interaction_that_late_cannot():
+    """Held-out R^2 on y = a * b: early fusion learns it, late fusion cannot."""
+
+    def early_net():
+        return EarlyFusionNetwork([1, 1], hidden_dim=32, n_components=16, target_dim=1)
+
+    def late_net():
+        return LateFusionNetwork([1, 1], hidden_dim=32, n_components=16, target_dim=1)
+
+    def product(a, b):
+        return a * b
+
+    assert _train_held_out_r2(early_net, product) > 0.8
+    assert _train_held_out_r2(late_net, product) < 0.05
+
+
+def test_early_rejects_bad_sizes():
+    with pytest.raises(ValueError, match="positive"):
+        EarlyFusionNetwork([5], hidden_dim=8, n_components=0, target_dim=1)

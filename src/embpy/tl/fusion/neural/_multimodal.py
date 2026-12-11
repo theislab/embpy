@@ -139,3 +139,82 @@ class LateFusionNetwork(nn.Module):
         parts = features.split(width, dim=1)
         weights = self.head.weight.split(width, dim=1)
         return torch.stack([z @ w.T for z, w in zip(parts, weights, strict=True)])
+
+
+class EarlyFusionNetwork(nn.Module):
+    """Fusion with cross-modal interaction: late fusion with the cross-modal weights switched on.
+
+    The modalities are encoded by the same separate encoders as in
+    :class:`LateFusionNetwork`. Their outputs are concatenated,
+    ``h = [h_1, ..., h_M]``, and go through one dense projection
+    ``z = GELU(W h)`` of width ``M * n_components`` to a linear head.
+
+    Late fusion's projection is the block-diagonal special case of ``W``: block
+    ``(i, i)`` maps ``h_i`` to ``z_i`` and every off-diagonal block is zero. Here
+    every block is free, so ``z = GELU(W_i1 h_1 + W_i2 h_2 + ...)`` mixes
+    modalities before the nonlinearity, which creates interaction terms. Late
+    fusion is nested inside this model (:meth:`from_late` with zero off-diagonal
+    blocks reproduces it exactly); the only extra parameters are the cross-modal
+    blocks. It can use ``sum_i U_i + R + S``.
+
+    Parameters
+    ----------
+    widths, hidden_dim, n_layers
+        Passed to :class:`ModalityEncoders`.
+    n_components
+        Width per modality of the representation; ``z`` has ``M * n_components``
+        features, as in :class:`LateFusionNetwork`.
+    target_dim
+        Number of regression targets.
+    """
+
+    def __init__(
+        self,
+        widths: Sequence[int],
+        hidden_dim: int,
+        n_components: int,
+        target_dim: int,
+        n_layers: int = 2,
+    ):
+        super().__init__()
+        if n_components < 1 or target_dim < 1:
+            raise ValueError("n_components and target_dim must be positive.")
+        self.encoders = ModalityEncoders(widths, hidden_dim, n_layers)
+        n_modalities = len(self.encoders.widths)
+        self.n_components = n_components
+        self.projection = nn.Sequential(nn.Linear(n_modalities * hidden_dim, n_modalities * n_components), nn.GELU())
+        self.head = nn.Linear(n_modalities * n_components, target_dim)
+
+    def encode(self, blocks: Sequence[torch.Tensor]) -> tuple[torch.Tensor, None]:
+        """Joint representation ``z = GELU(W [h_1, ..., h_M])``, ``(batch, M * n_components)``."""
+        return self.projection(torch.cat(self.encoders(blocks), dim=1)), None
+
+    def forward(self, blocks: Sequence[torch.Tensor]) -> torch.Tensor:
+        """Prediction ``head(z)``, shape ``(batch, target_dim)``."""
+        features, _ = self.encode(blocks)
+        return self.head(features)
+
+    @classmethod
+    def from_late(cls, late: LateFusionNetwork) -> "EarlyFusionNetwork":
+        """The early network equal to ``late``: same weights, cross-modal blocks zero.
+
+        Shows the nesting: late fusion is early fusion with ``W`` block-diagonal.
+        """
+        widths = late.encoders.widths
+        hidden_dim = late.encoders.hidden_dim
+        n_components = late.projections[0][0].out_features
+        n_layers = sum(isinstance(m, nn.Linear) for m in late.encoders.encoders[0])
+        early = cls(widths, hidden_dim, n_components, late.head.out_features, n_layers)
+        early.encoders.load_state_dict(late.encoders.state_dict())
+        early.head.load_state_dict(late.head.state_dict())
+        weight = torch.zeros_like(early.projection[0].weight)
+        bias = torch.zeros_like(early.projection[0].bias)
+        for i, proj in enumerate(late.projections):
+            rows = slice(i * n_components, (i + 1) * n_components)
+            cols = slice(i * hidden_dim, (i + 1) * hidden_dim)
+            weight[rows, cols] = proj[0].weight.detach()
+            bias[rows] = proj[0].bias.detach()
+        with torch.no_grad():
+            early.projection[0].weight.copy_(weight)
+            early.projection[0].bias.copy_(bias)
+        return early
