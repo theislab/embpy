@@ -429,7 +429,6 @@ def test_late_fusion_runs_inside_benchmark_fusion(views_and_target):
             "late": LateFusion(**FAST),
             "uni:mol": FusionConfig(LateFusion(**FAST), views=["mol"]),
         },
-        include_single=False,
         cv=2,
         tune=False,
     )
@@ -488,7 +487,6 @@ def test_early_beats_late_on_an_interaction_inside_benchmark_fusion(interaction_
         views,
         y,
         fusions={"early": EarlyFusion(**settings), "late": LateFusion(**settings)},
-        include_single=False,
         cv=2,
         tune=False,
     )

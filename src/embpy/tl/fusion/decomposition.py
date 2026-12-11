@@ -211,7 +211,7 @@ def multimodal_configs(
     one early fusion over all views. Every operator gets the same ``settings``
     and the same ``param_grid``, so the three model families differ only in how
     modalities are combined. Pass the result as ``benchmark_fusion(views,
-    targets, fusions=..., include_single=False)``; the names are the ones
+    targets, fusions=...)`` (also its default); the names are the ones
     :func:`decompose_benchmark` expects.
 
     Parameters

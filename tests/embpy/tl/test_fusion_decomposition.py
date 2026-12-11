@@ -314,7 +314,7 @@ def test_end_to_end_recovers_known_terms(kwargs, tolerance):
     configs = multimodal_configs(
         list(views), epochs=60, hidden_dim=32, n_components=8, learning_rate=3e-3, batch_size=64
     )
-    result = benchmark_fusion(views, y, fusions=configs, include_single=False, cv=3, tune=False)
+    result = benchmark_fusion(views, y, fusions=configs, cv=3, tune=False)
     _, summary = decompose_benchmark(result)
     mean = summary["mean"]
     assert mean["U:mol"] == pytest.approx(truth["U"]["mol"], abs=tolerance)

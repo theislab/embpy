@@ -346,7 +346,6 @@ def benchmark_embeddings(
     control_value: str | None = None,
     models: list[str] | None = None,
     mode: str = "quick",
-    reduce_dim: int | None = None,
     test_size: float = 0.2,
     random_state: int = 42,
     id_type: str = "gene_name",
@@ -399,9 +398,6 @@ def benchmark_embeddings(
         ``"quick"`` for a single train/test split with default
         hyper-parameters, or ``"rigorous"`` for 5-fold cross-validation
         with randomised hyper-parameter search.
-    reduce_dim
-        If set, fit PCA inside each training fold. No globally fitted PCA is
-        written to obsm. Use the fusion operator separately for exploratory plots.
     test_size
         Fraction of observations held out for testing (default 0.2).
         Only used in ``mode="quick"``.
@@ -414,11 +410,12 @@ def benchmark_embeddings(
         Organism string for the gene resolver.
 
     obsm_keys
-        Multiple precomputed views; combined with ``fusion`` (plain concatenation
-        by default). Mutually exclusive with obsm_key and embedding_model.
+        Multiple precomputed views. Without ``fusion`` the raw embeddings are
+        concatenated as they are: no scaling, no dimensionality reduction.
+        Mutually exclusive with obsm_key and embedding_model.
     fusion
-        Unfitted BaseFusion operator, including CCA, GCCA or Procrustes.
-        Cloned inside each training fold. For fusion-parameter grids or
+        Optional unfitted BaseFusion operator, e.g. ``LateFusion``. Cloned
+        inside each training fold. For fusion-parameter grids or
         per-configuration view subsets, use benchmark_fusion instead.
     groupby
         Optional obs column whose groups must stay together in all outer and
@@ -456,7 +453,7 @@ def benchmark_embeddings(
         raise KeyError(f"Target '{target}' not found in adata.obs. Available columns: {list(adata.obs.columns)}")
 
     # Prepare raw views only; all fitted transforms belong inside the pipeline.
-    from embpy.tl.fusion import ConcatFusion, PCAFusion, views_from_anndata
+    from embpy.tl.fusion import views_from_anndata
     from embpy.tl.fusion._benchmark import MatrixFusion
 
     if obsm_keys is not None:
@@ -469,13 +466,7 @@ def benchmark_embeddings(
         keys = [_generate_embeddings(adata, perturbation_column, perturbation_type, embedding_model, id_type, organism)]
     else:
         raise ValueError("Provide obsm_key, obsm_keys, or embedding_model.")
-    if fusion is not None and reduce_dim is not None:
-        raise ValueError("Specify a fusion operator or reduce_dim, not both; use PCAFusion for joint PCA.")
     views = views_from_anndata(adata, keys)
-    if fusion is None and reduce_dim is not None:
-        fusion = PCAFusion(n_components=reduce_dim, normalization="zscore", random_state=random_state)
-    elif fusion is None and len(views) > 1:
-        fusion = ConcatFusion()
     transformer = (
         None if fusion is None else MatrixFusion(fusion, tuple(views), tuple(v.n_dims for v in views.values()))
     )
@@ -590,27 +581,13 @@ def _fusion_inputs(views, labels, groups, join):
     return aligned, ids, values, group_values, coverage
 
 
-def _fusion_configs(views, fusions, include_single, single_normalization, single_n_components, random_state):
-    from embpy.tl.fusion import BaseFusion, ConcatFusion, FusionConfig, PCAFusion
+def _fusion_configs(views, fusions, reserved=()):
+    from embpy.tl.fusion import BaseFusion, FusionConfig
 
     configs = {}
-    if include_single:
-        for name in views:
-            operator = (
-                ConcatFusion(normalization=single_normalization)
-                if single_n_components is None
-                else PCAFusion(
-                    n_components=single_n_components,
-                    normalization=single_normalization,
-                    random_state=random_state,
-                )
-            )
-            configs["single:" + name] = ({name: views[name]}, operator, {})
-    if fusions is None:
-        fusions = {"concat_l2": ConcatFusion(normalization="l2")}
     for name, specification in fusions.items():
-        if not isinstance(name, str) or not name or name in configs:
-            raise ValueError("Fusion configuration names must be nonempty and distinct from single-view baselines.")
+        if not isinstance(name, str) or not name or name in reserved:
+            raise ValueError(f"Fusion configuration names must be nonempty and not one of {sorted(reserved)}.")
         specification = specification if isinstance(specification, FusionConfig) else FusionConfig(specification)
         operator = specification.operator
         if not isinstance(operator, BaseFusion):
@@ -622,8 +599,6 @@ def _fusion_configs(views, fusions, include_single, single_normalization, single
         if not set(grid).issubset(operator.get_params()):
             raise ValueError("FusionConfig.param_grid contains unknown operator parameters.")
         configs[name] = ({key: views[key] for key in names}, operator, grid)
-    if not configs:
-        raise ValueError("At least one benchmark configuration is required.")
     return configs
 
 
@@ -647,9 +622,6 @@ def benchmark_fusion(
     *,
     fusions: Mapping[str, Any] | None = None,
     groups: pd.Series | None = None,
-    include_single: bool = True,
-    single_normalization: str = "l2",
-    single_n_components: int | None = None,
     join: str = "strict",
     model: str = "ridge",
     cv: int = 5,
@@ -673,10 +645,11 @@ def benchmark_fusion(
     lifetime). Include a separate final holdout if selecting
     the best configuration for a downstream claim.
 
-    The single-view baselines use the specified normalization, optionally PCA
-    to the same width as a PCAFusion comparator. Full concatenations retain
-    their larger width, which is reported in ``scores.output_dim``. No fit is
-    performed on the supplied operator instances; all fits use clones.
+    ``fusions=None`` runs ``multimodal_configs(views)``: one unimodal
+    ``LateFusion`` per view (``uni:<view>``), ``late`` and ``early`` on all
+    views, which is what ``decompose_benchmark`` needs for U, R and S. The views
+    enter the operators as raw embeddings. No fit is performed on the supplied
+    operator instances; all fits use clones.
     """
     from embpy.tl.fusion._benchmark import MatrixFusion
 
@@ -686,7 +659,13 @@ def benchmark_fusion(
         raise ValueError("Targets must be finite numeric values.")
     if not seeds or len(set(seeds)) != len(seeds):
         raise ValueError("seeds must be nonempty and unique.")
-    configs = _fusion_configs(aligned, fusions, include_single, single_normalization, single_n_components, seeds[0])
+    if fusions is None:
+        from embpy.tl.fusion.decomposition import multimodal_configs
+
+        fusions = multimodal_configs(list(aligned))
+    configs = _fusion_configs(aligned, fusions)
+    if not configs:
+        raise ValueError("At least one fusion configuration is required.")
     if not tune and any(grid for _, _, grid in configs.values()):
         raise ValueError("Fusion parameter grids require tune=True.")
     packed = {
@@ -827,12 +806,14 @@ def benchmark_fusion_retrieval(
     k: int = 10,
     late_weights: Mapping[str, float] | None = None,
     tune: bool = False,
-    single_n_components: int | None = None,
 ) -> FusionBenchmarkResult:
     """Compare cosine retrieval, score averaging and rank averaging on paired folds.
 
     Each test entity queries training entities only. Relevance means exactly
-    equal categorical labels. Operators never use labels. With ``tune=True``,
+    equal categorical labels. ``single:<view>`` ranks by cosine similarity of
+    the raw view; ``score_mean`` and ``rank_mean`` combine those per-view
+    similarities with ``fuse_scores`` / ``fuse_ranks``. ``fusions`` optionally
+    adds unsupervised BaseFusion operators. Operators never use labels. With ``tune=True``,
     FusionConfig grids are selected by mean precision@k across three grouped
     inner folds; only outer-training labels participate in selection.
     Precision and hit rate include queries with no relevant training candidate;
@@ -856,15 +837,14 @@ def benchmark_fusion_retrieval(
         raise ValueError("k must be a positive integer.")
     if not seeds or len(set(seeds)) != len(seeds):
         raise ValueError("seeds must be nonempty and unique.")
-    configs = _fusion_configs(aligned, fusions, include_single, "l2", single_n_components, seeds[0])
+    singles = [f"single:{name}" for name in aligned] if include_single else []
+    configs = _fusion_configs(aligned, fusions or {}, reserved=(*singles, "score_mean", "rank_mean"))
     if any(getattr(operator, "requires_y", False) for _, operator, _ in configs.values()):
         raise ValueError(
             "Supervised fusion requires regression targets; this label-only retrieval benchmark supports unsupervised operators only."
         )
     if not tune and any(grid for _, _, grid in configs.values()):
         raise ValueError("Fusion parameter grids require tune=True.")
-    if set(configs) & {"score_mean", "rank_mean"}:
-        raise ValueError("score_mean and rank_mean are reserved retrieval configuration names.")
     rows, entity_rows, split_rows = [], [], []
     for seed in seeds:
         for fold, (train, test) in enumerate(_splits(len(ids), groups=group_values, cv=cv, random_state=seed)):
@@ -957,6 +937,8 @@ def benchmark_fusion_retrieval(
                 for key, view in aligned.items()
             }
             base_elapsed = time.perf_counter() - started
+            for name in singles:
+                record(name, scores[name.removeprefix("single:")].to_numpy(), base_elapsed / len(scores))
             for name, combine in (("score_mean", fuse_scores), ("rank_mean", fuse_ranks)):
                 started = time.perf_counter()
                 matrix = combine(scores, weights=late_weights).to_numpy()
@@ -974,6 +956,7 @@ def benchmark_fusion_retrieval(
             "grouped": groups is not None,
             "fit_scope": "training_fold",
             "relevance": "exact_label_match",
+            "single_views": singles,
             "late_weights": late_weights,
             "tune": tune,
             "inner_cv": 3 if tune else None,
