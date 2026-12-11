@@ -13,14 +13,15 @@ do not, and give spurious terms.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from embpy.io.result import EmbeddingProvenance, EmbeddingResult
 
-__all__ = ["decompose_terms", "synthetic_pid_views"]
+__all__ = ["decompose_terms", "multimodal_configs", "synthetic_pid_views"]
 
 
 def synthetic_pid_views(
@@ -194,3 +195,50 @@ def decompose_terms(
         "scores": used,
         "raw_scores": raw,
     }
+
+
+def multimodal_configs(
+    view_names: Sequence[str],
+    *,
+    param_grid: Mapping[str, Sequence] | None = None,
+    **settings: Any,
+) -> dict:
+    """Unimodal, late and early configurations with identical settings, for ``benchmark_fusion``.
+
+    Returns ``{"uni:<view>": ..., "late": ..., "early": ...}``: one
+    :class:`~embpy.tl.fusion.FusionConfig` per unimodal model (a
+    :class:`~embpy.tl.fusion.LateFusion` restricted to that view), one late and
+    one early fusion over all views. Every operator gets the same ``settings``
+    and the same ``param_grid``, so the three model families differ only in how
+    modalities are combined. Pass the result as ``benchmark_fusion(views,
+    targets, fusions=..., include_single=False)``; the names are the ones
+    :func:`decompose_benchmark` expects.
+
+    Parameters
+    ----------
+    view_names
+        The modalities, at least two, as named in the views given to the benchmark.
+    param_grid
+        Optional operator settings to tune in inner folds (``tune=True``), applied
+        identically to every configuration.
+    **settings
+        Constructor settings for ``LateFusion`` / ``EarlyFusion`` (``epochs``,
+        ``hidden_dim``, ``n_components``, ...).
+    """
+    from embpy.tl.fusion import EarlyFusion, FusionConfig, LateFusion
+
+    names = list(view_names)
+    if len(names) < 2 or len(set(names)) != len(names) or not all(isinstance(n, str) and n for n in names):
+        raise ValueError("view_names must be at least two distinct, nonempty names.")
+    allowed = set(LateFusion().get_params())
+    unknown = set(settings) - allowed
+    if unknown:
+        raise ValueError(f"Unknown settings {sorted(unknown)}; allowed: {sorted(allowed)}.")
+    grid = None if param_grid is None else dict(param_grid)
+    if grid is not None and not set(grid) <= allowed:
+        raise ValueError(f"param_grid has unknown settings {sorted(set(grid) - allowed)}.")
+
+    configs = {f"uni:{name}": FusionConfig(LateFusion(**settings), views=[name], param_grid=grid) for name in names}
+    configs["late"] = FusionConfig(LateFusion(**settings), views=names, param_grid=grid)
+    configs["early"] = FusionConfig(EarlyFusion(**settings), views=names, param_grid=grid)
+    return configs

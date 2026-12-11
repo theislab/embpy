@@ -6,7 +6,8 @@ from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import PolynomialFeatures
 
-from embpy.tl.fusion.decomposition import decompose_terms, synthetic_pid_views
+from embpy.tl.fusion import EarlyFusion, FusionConfig, LateFusion
+from embpy.tl.fusion.decomposition import decompose_terms, multimodal_configs, synthetic_pid_views
 
 # ---------------------------------------------------------------------------
 # synthetic_pid_views
@@ -194,3 +195,41 @@ def test_decompose_errors():
         decompose_terms(scores, unimodal=UNI2, late="late", early="early2")
     with pytest.raises(ValueError, match="finite"):
         decompose_terms({**scores, "late": float("nan")}, unimodal=UNI2, late="late", early="early")
+
+
+# ---------------------------------------------------------------------------
+# multimodal_configs
+# ---------------------------------------------------------------------------
+
+
+def test_configs_names_operators_and_views():
+    configs = multimodal_configs(["mol", "target"], epochs=7)
+    assert list(configs) == ["uni:mol", "uni:target", "late", "early"]
+    assert all(isinstance(c, FusionConfig) for c in configs.values())
+    assert [type(c.operator) for c in configs.values()] == [LateFusion, LateFusion, LateFusion, EarlyFusion]
+    assert configs["uni:mol"].views == ["mol"]
+    assert configs["uni:target"].views == ["target"]
+    assert configs["late"].views == configs["early"].views == ["mol", "target"]
+
+
+def test_configs_share_identical_settings_and_grid():
+    configs = multimodal_configs(["a", "b", "c"], param_grid={"weight_decay": [1e-4, 1e-2]}, epochs=7, hidden_dim=16)
+    params = [c.operator.get_params() for c in configs.values()]
+    assert all(p == params[0] for p in params)
+    assert params[0]["epochs"] == 7 and params[0]["hidden_dim"] == 16
+    assert all(c.param_grid == {"weight_decay": [1e-4, 1e-2]} for c in configs.values())
+    assert len({id(c.operator) for c in configs.values()}) == len(configs)  # no shared instances
+
+
+@pytest.mark.parametrize(
+    ("args", "kwargs", "match"),
+    [
+        (["mol"], {}, "at least two"),
+        (["mol", "mol"], {}, "distinct"),
+        (["mol", "target"], {"epoch": 5}, "Unknown settings"),
+        (["mol", "target"], {"param_grid": {"lr": [1]}}, "param_grid"),
+    ],
+)
+def test_configs_reject_bad_input(args, kwargs, match):
+    with pytest.raises(ValueError, match=match):
+        multimodal_configs(args, **kwargs)
