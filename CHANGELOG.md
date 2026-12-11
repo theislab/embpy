@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning][].
 
 ### Added
 
+- Multimodal fusion benchmark with an identifiable unique / redundant /
+  synergistic decomposition: `tl.fusion.LateFusion` (separate encoder per
+  modality, predictions added; on one view it is the unimodal model) and
+  `tl.fusion.EarlyFusion` (same encoders, cross-modal weights switched on, late
+  fusion nested inside). `tl.fusion.decomposition` adds `multimodal_configs`,
+  `decompose_terms`, `decompose_benchmark` and `synthetic_pid_views`; scores in
+  R^2 units give `U_i`, `R` and `S` per fold of `benchmark_fusion`.
 - Protein–phenotype alignment tools: `tl.protein_phenotype_alignment`,
   `tl.alignment_summary` and `tl.cross_modal_mantel`. Compare matched protein
   and transcriptomic embeddings with a seeded Mantel permutation test,
