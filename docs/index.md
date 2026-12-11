@@ -37,8 +37,7 @@
 
 - Explore the [Getting Started Guide](getting-started.md) for quick installation and minimal examples.
 - Work through practical tutorials in the [Hands-On Workflows & Recipes Guide](hands-on.md).
-- Combine representations with the [Embedding Fusion Guide](fusion.md) and its [executable notebook](notebooks/07_fusion.ipynb).
-- Read the [LINCS Fusion Benchmark](fusion_benchmark_lincs.md) for results, data exclusions and limitations.
+- Combine representations and split what they explain into unique, redundant and synergistic parts with the [Embedding Fusion Guide](fusion.md).
 - Check [Annotation Evidence and Missing Values](annotation_semantics.md) for identity matching, unknown flags and provider-specific interpretation.
 - Understand OS and hardware specifics in the [Cross-Platform & Hardware Guide](cross-platform.md).
 - Dive into the [Architecture Overview](technical.md) for architectural details.
