@@ -18,8 +18,8 @@ class _MultimodalFusion(BaseFusion):
     Fitting, on the training entities only:
 
     1. align the named views by entity ID (:meth:`BaseFusion._fit_views`);
-    2. normalise each view (``normalization``) with statistics from the
-       training entities;
+    2. optionally normalise each view (``normalization``; off by default, so
+       the network sees the raw embeddings) with training-entity statistics;
     3. standardise the target to zero mean and unit variance per column;
     4. train the network with :func:`~embpy.tl.fusion.neural._multimodal.train_network`.
 
@@ -38,8 +38,8 @@ class _MultimodalFusion(BaseFusion):
         Training settings, identical for every operator so that their scores are
         comparable. No early stopping; select them in outer training folds.
     normalization
-        ``'zscore'`` (default, per feature), ``'l2'`` (per entity) or ``'none'``,
-        for all views or as a view-name mapping.
+        ``'none'`` (default: raw embeddings), ``'zscore'`` (per feature, training
+        statistics) or ``'l2'`` (per entity), for all views or as a view-name mapping.
     join
         ``'strict'`` (same entities in every view) or ``'inner'``. Array targets
         need ``'strict'``; indexed targets work with both.
@@ -61,7 +61,7 @@ class _MultimodalFusion(BaseFusion):
         batch_size=128,
         learning_rate=1e-3,
         weight_decay=1e-4,
-        normalization="zscore",
+        normalization="none",
         join="strict",
         random_state=0,
         device="cpu",

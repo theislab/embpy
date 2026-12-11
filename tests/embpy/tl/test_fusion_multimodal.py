@@ -362,12 +362,8 @@ def test_late_fusion_fit_transform(views_and_target):
 def test_late_fusion_features_equal_the_network_encoding(views_and_target):
     views, y = views_and_target
     op = LateFusion(**FAST).fit(views, y)
-    blocks = [
-        torch.from_numpy(
-            np.asarray(v.matrix - op.scalers_[k].mean_, dtype=np.float32) / np.float32(op.scalers_[k].scale_)
-        )
-        for k, v in views.items()
-    ]
+    # Default normalization is "none": the network encodes the raw embeddings.
+    blocks = [torch.from_numpy(np.asarray(v.matrix, dtype=np.float32)) for v in views.values()]
     with torch.no_grad():
         expected = op.network_.encode(blocks)[0].numpy()
     np.testing.assert_allclose(op.transform(views).matrix, expected, rtol=1e-5, atol=1e-5)
