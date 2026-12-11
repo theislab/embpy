@@ -20,7 +20,7 @@ import pandas as pd
 
 from embpy.io.result import EmbeddingProvenance, EmbeddingResult
 
-__all__ = ["synthetic_pid_views"]
+__all__ = ["decompose_terms", "synthetic_pid_views"]
 
 
 def synthetic_pid_views(
@@ -124,3 +124,73 @@ def synthetic_pid_views(
         "noise": noise / total,
     }
     return views, pd.Series(y, index=list(ids), name="target"), truth
+
+
+def decompose_terms(
+    scores: Mapping[str, float],
+    *,
+    unimodal: Mapping[str, str],
+    late: str,
+    early: str,
+    floor: bool = True,
+) -> dict:
+    """Unique, redundant and synergistic terms from unimodal, late and early scores.
+
+    With ``M`` modalities, scores ``I_i`` (unimodal ``i``), ``I_late`` and
+    ``I_early`` satisfy ``I_i = U_i + R``, ``I_late = sum_i U_i + R`` and
+    ``I_early = sum_i U_i + R + S``: ``M + 2`` equations in ``M + 2`` unknowns, so
+
+    * ``R = (sum_i I_i - I_late) / (M - 1)``
+    * ``U_i = I_i - R``
+    * ``S = I_early - I_late``
+
+    For two modalities: ``R = I_1 + I_2 - I_late``, ``U_1 = I_late - I_2``,
+    ``U_2 = I_late - I_1``. With more than two, this assumes one redundancy
+    shared by all modalities. The terms always add up to ``I_early``.
+
+    Parameters
+    ----------
+    scores
+        Configuration name -> score in R^2 units (fraction of target variance
+        explained on held-out data).
+    unimodal
+        Modality name -> name of its unimodal configuration in ``scores``
+        (at least two modalities).
+    late, early
+        Names of the late and early fusion configurations in ``scores``.
+    floor
+        Clip scores below 0 to 0 first (default). A held-out R^2 below 0 means
+        the model did worse than predicting the training mean -- it extracted no
+        usable information, not "negative" information -- and left unclipped it
+        distorts every term (e.g. an overfitted late model inflates ``S``). The
+        terms themselves are not clipped: a negative term is estimation error
+        or a model that falls short, and is reported as such.
+
+    Returns
+    -------
+    dict
+        ``{"U": {modality: ...}, "R": ..., "S": ..., "total": I_early,
+        "scores": {name: score used}, "raw_scores": {name: score given}}``.
+    """
+    if len(unimodal) < 2:
+        raise ValueError("unimodal must map at least two modalities to their configurations.")
+    needed = [*unimodal.values(), late, early]
+    missing = [name for name in needed if name not in scores]
+    if missing:
+        raise KeyError(f"scores has no entry for configurations {missing}.")
+    raw = {name: float(scores[name]) for name in needed}
+    if not all(np.isfinite(value) for value in raw.values()):
+        raise ValueError("scores must be finite.")
+    used = {name: max(value, 0.0) for name, value in raw.items()} if floor else dict(raw)
+
+    m = len(unimodal)
+    single = {modality: used[config] for modality, config in unimodal.items()}
+    redundant = (sum(single.values()) - used[late]) / (m - 1)
+    return {
+        "U": {modality: value - redundant for modality, value in single.items()},
+        "R": redundant,
+        "S": used[early] - used[late],
+        "total": used[early],
+        "scores": used,
+        "raw_scores": raw,
+    }

@@ -6,7 +6,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import PolynomialFeatures
 
-from embpy.tl.fusion.decomposition import synthetic_pid_views
+from embpy.tl.fusion.decomposition import decompose_terms, synthetic_pid_views
 
 # ---------------------------------------------------------------------------
 # synthetic_pid_views
@@ -105,3 +105,92 @@ def test_synthetic_rejects_bad_input(kwargs, match):
     base = {"n": 100, "unique": {"a": 1.0, "b": 1.0}, "redundant": 1.0, "synergy": 1.0}
     with pytest.raises(ValueError, match=match):
         synthetic_pid_views(**{**base, **kwargs})
+
+
+# ---------------------------------------------------------------------------
+# decompose_terms
+# ---------------------------------------------------------------------------
+
+UNI2 = {"mol": "uni:mol", "target": "uni:target"}
+
+
+def _scores_from(truth):
+    """The scores an ideal model of each kind would reach, given the true terms."""
+    r, u, s = truth["R"], truth["U"], truth["S"]
+    scores = {f"uni:{k}": u[k] + r for k in u}
+    scores["late"] = sum(u.values()) + r
+    scores["early"] = sum(u.values()) + r + s
+    return scores
+
+
+@pytest.mark.parametrize(
+    "truth",
+    [
+        {"U": {"mol": 0.2, "target": 0.1}, "R": 0.3, "S": 0.2},
+        {"U": {"mol": 0.0, "target": 0.0}, "R": 0.6, "S": 0.0},  # pure redundancy
+        {"U": {"mol": 0.3, "target": 0.3}, "R": 0.0, "S": 0.0},  # pure unique
+        {"U": {"mol": 0.0, "target": 0.0}, "R": 0.0, "S": 0.7},  # pure synergy
+    ],
+)
+def test_decompose_recovers_the_true_terms(truth):
+    terms = decompose_terms(_scores_from(truth), unimodal=UNI2, late="late", early="early")
+    assert terms["U"] == pytest.approx(truth["U"])
+    assert terms["R"] == pytest.approx(truth["R"])
+    assert terms["S"] == pytest.approx(truth["S"])
+
+
+def test_decompose_two_modality_formulas():
+    scores = {"uni:mol": 0.5, "uni:target": 0.4, "late": 0.7, "early": 0.9}
+    terms = decompose_terms(scores, unimodal=UNI2, late="late", early="early")
+    assert terms["R"] == pytest.approx(0.5 + 0.4 - 0.7)
+    assert terms["U"]["mol"] == pytest.approx(0.7 - 0.4)
+    assert terms["U"]["target"] == pytest.approx(0.7 - 0.5)
+    assert terms["S"] == pytest.approx(0.9 - 0.7)
+
+
+def test_decompose_three_modalities():
+    truth = {"U": {"a": 0.1, "b": 0.2, "c": 0.05}, "R": 0.15, "S": 0.1}
+    uni = {k: f"uni:{k}" for k in truth["U"]}
+    terms = decompose_terms(_scores_from(truth), unimodal=uni, late="late", early="early")
+    assert terms["U"] == pytest.approx(truth["U"])
+    assert terms["R"] == pytest.approx(truth["R"])
+    assert terms["S"] == pytest.approx(truth["S"])
+
+
+def test_decompose_terms_add_up_to_early():
+    scores = {"uni:mol": 0.31, "uni:target": 0.12, "late": 0.37, "early": 0.55}
+    terms = decompose_terms(scores, unimodal=UNI2, late="late", early="early")
+    assert sum(terms["U"].values()) + terms["R"] + terms["S"] == pytest.approx(terms["total"])
+    assert terms["total"] == pytest.approx(0.55)
+
+
+def test_decompose_floors_negative_scores():
+    """The overfitting example from the interaction benchmark."""
+    scores = {"uni:mol": -0.461, "uni:target": -0.620, "late": -0.861, "early": 0.920}
+    floored = decompose_terms(scores, unimodal=UNI2, late="late", early="early")
+    assert floored["U"] == pytest.approx({"mol": 0.0, "target": 0.0})
+    assert floored["R"] == pytest.approx(0.0)
+    assert floored["S"] == pytest.approx(0.920)
+    assert floored["raw_scores"]["late"] == pytest.approx(-0.861)
+    assert floored["scores"]["late"] == 0.0
+
+    raw = decompose_terms(scores, unimodal=UNI2, late="late", early="early", floor=False)
+    assert raw["S"] == pytest.approx(1.781)  # what flooring prevents
+    assert raw["R"] == pytest.approx(-0.22)
+
+
+def test_decompose_does_not_clip_terms():
+    """A late model scoring below a unimodal one gives a negative U, reported as is."""
+    scores = {"uni:mol": 0.5, "uni:target": 0.1, "late": 0.45, "early": 0.5}
+    terms = decompose_terms(scores, unimodal=UNI2, late="late", early="early")
+    assert terms["U"]["target"] == pytest.approx(-0.05)
+
+
+def test_decompose_errors():
+    scores = {"uni:mol": 0.5, "uni:target": 0.4, "late": 0.7, "early": 0.9}
+    with pytest.raises(ValueError, match="at least two"):
+        decompose_terms(scores, unimodal={"mol": "uni:mol"}, late="late", early="early")
+    with pytest.raises(KeyError, match="early2"):
+        decompose_terms(scores, unimodal=UNI2, late="late", early="early2")
+    with pytest.raises(ValueError, match="finite"):
+        decompose_terms({**scores, "late": float("nan")}, unimodal=UNI2, late="late", early="early")
