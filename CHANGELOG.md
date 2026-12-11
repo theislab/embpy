@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning][].
 ### Changed
 
 - `LateFusion` and `EarlyFusion` default to `normalization="none"`: the models see the raw foundation-model embeddings.
+- `LateFusion` and `EarlyFusion` train with early stopping on a held-out part of the training entities (`validation_fraction=0.1`, `patience=10`, at most `epochs=200`, best epoch kept) and use smaller defaults (`n_layers=1`, `hidden_dim=16`, `n_components=8`); the previous defaults overfit. `train_network` returns `(network, history)` with train/validation curves and `best_epoch`; fitted operators expose `history_` and `n_epochs_` instead of `loss_curve_`.
 - `benchmark_fusion` runs `multimodal_configs(views)` (unimodal, late, early) when `fusions` is not given. `include_single`, `single_normalization` and `single_n_components` are removed; the unimodal `LateFusion` models are the single-view baselines.
 - `benchmark_fusion_retrieval`: `single:<view>` is cosine retrieval on the raw view and `fusions` is optional. `single_n_components` is removed.
 - `benchmark_embeddings` and `tl.pipeline` no longer take `reduce_dim` (no PCA); several `obsm_keys` are concatenated as they are.

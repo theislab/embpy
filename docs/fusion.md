@@ -43,15 +43,21 @@ weights), so representations of different modalities do not collide.
   one with those blocks set to zero.
 
 Both are scikit-learn style operators. `fit(views, y)` trains on the training
-entities only (AdamW, MSE, a standardised target, fixed seed);
+entities only (AdamW, MSE, a standardised target, fixed seed) with early
+stopping: 10% of the training entities (`validation_fraction`) are held out,
+training stops after `patience=10` epochs without validation improvement
+(at most `epochs=200`) and the best epoch is kept. The defaults are small (one
+encoder layer, `hidden_dim=16`, `n_components=8`): larger networks overfit
+typical cohorts of a few thousand entities, and an overfitted model
+under-reports its share and distorts U, R and S.
 `transform(views)` returns the learned representation as an `EmbeddingResult`;
 `predict(views)` returns the network's own prediction in target units.
 
 ```python
 from embpy.tl.fusion import EarlyFusion, LateFusion
 
-late = LateFusion(n_components=32, hidden_dim=64, epochs=100).fit(train_views, y_train)
-early = EarlyFusion(n_components=32, hidden_dim=64, epochs=100).fit(train_views, y_train)
+late = LateFusion().fit(train_views, y_train)
+early = EarlyFusion().fit(train_views, y_train)
 early.predict(test_views)
 ```
 
@@ -71,21 +77,24 @@ and S per seed and fold, and their summary.
 from embpy.tl import benchmark_fusion
 from embpy.tl.fusion.decomposition import decompose_benchmark, multimodal_configs
 
-configs = multimodal_configs(["molecule", "protein"], hidden_dim=64, epochs=100)
+configs = multimodal_configs(["molecule", "protein"])
 result = benchmark_fusion(views, targets, fusions=configs, groups=compound_groups, cv=5, seeds=(0, 1, 2))
 per_fold, summary = decompose_benchmark(result)
 ```
 
 `synthetic_pid_views` generates views with known U, R and S, to check that the
-models recover them before using real data.
+models recover them before using real data. With the defaults, 3000 entities
+and 5 folds, the truth U<sub>a</sub>=0.111, U<sub>b</sub>=0.056, R=0.167,
+S=0.111 is estimated as 0.108, 0.064, 0.140, 0.098; with no synergy, S is
+estimated as −0.001.
 
 Things to keep in mind:
 
 - The decomposition is only as good as the models: early fusion must be able to
   fit the interactions, and every model needs enough data. Compare the terms
   with their spread across folds and seeds.
-- Training settings have no early stopping; tune them in inner folds
-  (`param_grid`, `tune=True`), never on the outer test entities.
+- Early stopping uses only training entities. Other settings can be tuned
+  in inner folds (`param_grid`, `tune=True`), never on the outer test entities.
 - Repeated folds and seeds are dependent; their standard deviation is
   descriptive, not a confidence interval. `result.entity_scores` keeps
   per-entity results for paired, group-aware comparisons.

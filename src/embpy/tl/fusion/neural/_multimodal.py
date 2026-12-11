@@ -226,20 +226,28 @@ def train_network(
     blocks: Sequence[np.ndarray],
     target: np.ndarray,
     *,
-    epochs: int = 100,
+    epochs: int = 200,
     batch_size: int = 128,
     learning_rate: float = 1e-3,
     weight_decay: float = 1e-4,
+    validation_fraction: float = 0.1,
+    patience: int = 10,
     seed: int = 0,
     device: str = "cpu",
-) -> tuple[nn.Module, list[float]]:
+) -> tuple[nn.Module, dict]:
     """Build and train a network with one fixed, seeded procedure.
 
     Unimodal, late and early models are all trained here, with the same
-    optimiser (AdamW), loss (MSE), weight decay, batch size and number of
-    epochs, so score differences between them reflect what each can use, not
-    how it was trained. There is no internal validation split or early
-    stopping: choose ``epochs`` and the other settings in outer training folds.
+    optimiser (AdamW), loss (MSE), weight decay, batch size and stopping rule,
+    so score differences between them reflect what each can use, not how it
+    was trained.
+
+    Early stopping: a seeded random ``validation_fraction`` of the given rows is
+    held out (these are the caller's training rows; nothing else is seen).
+    Training runs for at most ``epochs`` epochs and stops once the validation
+    loss has not improved for ``patience`` epochs; the weights of the best
+    validation epoch are returned. ``validation_fraction=0`` trains on all rows
+    for exactly ``epochs`` epochs.
 
     Parameters
     ----------
@@ -253,26 +261,34 @@ def train_network(
         scaled as the caller wants them.
     epochs, batch_size, learning_rate, weight_decay
         AdamW training settings; minibatches are reshuffled every epoch.
+        ``epochs`` is the maximum when early stopping is on.
+    validation_fraction, patience
+        Early-stopping split (``0 <= validation_fraction < 1``) and the number
+        of epochs without validation improvement before stopping.
     seed
-        Seeds weight initialisation and minibatch order. The caller's global
-        torch random state is restored afterwards.
+        Seeds weight initialisation, the validation split and minibatch order.
+        The caller's global torch random state is restored afterwards.
     device
         ``"cpu"`` or a CUDA device for training; the returned network is on CPU.
 
     Returns
     -------
     network
-        The trained network, on CPU and in eval mode.
-    loss_curve
-        Mean training loss per epoch.
+        The trained network (best validation epoch), on CPU and in eval mode.
+    history
+        ``{"train": [...], "validation": [...], "best_epoch": int}``: mean
+        training and validation loss per epoch (validation empty without a
+        split) and the 1-based epoch whose weights were kept.
     """
-    for name, value in (("epochs", epochs), ("batch_size", batch_size)):
+    for name, value in (("epochs", epochs), ("batch_size", batch_size), ("patience", patience)):
         if isinstance(value, bool) or not isinstance(value, int | np.integer) or value < 1:
             raise ValueError(f"{name} must be a positive integer.")
     if not np.isfinite(learning_rate) or learning_rate <= 0:
         raise ValueError("learning_rate must be positive and finite.")
     if not np.isfinite(weight_decay) or weight_decay < 0:
         raise ValueError("weight_decay must be nonnegative and finite.")
+    if not np.isfinite(validation_fraction) or not 0 <= validation_fraction < 1:
+        raise ValueError("validation_fraction must be in [0, 1).")
 
     arrays = [np.asarray(b, dtype=np.float32) for b in blocks]
     y = np.asarray(target, dtype=np.float32)
@@ -286,6 +302,13 @@ def train_network(
     if any(not np.isfinite(a).all() for a in arrays):
         raise ValueError("blocks must be finite.")
 
+    rng = np.random.default_rng(seed)
+    n_validation = int(round(validation_fraction * n))
+    if validation_fraction > 0 and not 1 <= n_validation < n:
+        raise ValueError("validation_fraction leaves no validation or no training rows.")
+    shuffled = rng.permutation(n)
+    validation, fit_rows = np.sort(shuffled[:n_validation]), np.sort(shuffled[n_validation:])
+
     torch_device = torch.device(device)
     cuda = [torch_device.index or 0] if torch_device.type == "cuda" else []
     # fork_rng restores the caller's random state, also when training raises.
@@ -295,12 +318,13 @@ def train_network(
         optimizer = torch.optim.AdamW(network.parameters(), lr=learning_rate, weight_decay=weight_decay)
         inputs = [torch.from_numpy(a).to(torch_device) for a in arrays]
         truth = torch.from_numpy(y).to(torch_device)
-        order_rng = np.random.default_rng(seed)
-        loss_curve = []
-        network.train()
-        for _ in range(epochs):
-            order, total = order_rng.permutation(n), 0.0
-            for start in range(0, n, batch_size):
+        held_out = torch.as_tensor(validation, device=torch_device)
+        history: dict = {"train": [], "validation": [], "best_epoch": epochs}
+        best_loss, best_state, stale = np.inf, None, 0
+        for epoch in range(1, epochs + 1):
+            network.train()
+            order, total = fit_rows[rng.permutation(len(fit_rows))], 0.0
+            for start in range(0, len(order), batch_size):
                 rows = torch.as_tensor(order[start : start + batch_size], device=torch_device)
                 optimizer.zero_grad(set_to_none=True)
                 loss = torch.nn.functional.mse_loss(network([x[rows] for x in inputs]), truth[rows])
@@ -309,5 +333,20 @@ def train_network(
                 loss.backward()
                 optimizer.step()
                 total += float(loss.detach()) * len(rows)
-            loss_curve.append(total / n)
-    return network.eval().cpu(), loss_curve
+            history["train"].append(total / len(order))
+            if not n_validation:
+                continue
+            network.eval()
+            with torch.no_grad():
+                loss = float(torch.nn.functional.mse_loss(network([x[held_out] for x in inputs]), truth[held_out]))
+            history["validation"].append(loss)
+            if loss < best_loss:
+                best_loss, stale, history["best_epoch"] = loss, 0, epoch
+                best_state = {k: v.detach().clone() for k, v in network.state_dict().items()}
+            else:
+                stale += 1
+                if stale >= patience:
+                    break
+        if best_state is not None:
+            network.load_state_dict(best_state)
+    return network.eval().cpu(), history

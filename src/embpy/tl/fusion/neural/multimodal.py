@@ -21,7 +21,8 @@ class _MultimodalFusion(BaseFusion):
     2. optionally normalise each view (``normalization``; off by default, so
        the network sees the raw embeddings) with training-entity statistics;
     3. standardise the target to zero mean and unit variance per column;
-    4. train the network with :func:`~embpy.tl.fusion.neural._multimodal.train_network`.
+    4. train the network with :func:`~embpy.tl.fusion.neural._multimodal.train_network`,
+       with early stopping on a held-out part of the training entities.
 
     ``transform`` returns the network's representation (an ``EmbeddingResult``),
     which ``benchmark_fusion`` passes to its ridge readout; ``predict`` returns
@@ -36,7 +37,14 @@ class _MultimodalFusion(BaseFusion):
         Width and depth of each modality's own encoder.
     epochs, batch_size, learning_rate, weight_decay
         Training settings, identical for every operator so that their scores are
-        comparable. No early stopping; select them in outer training folds.
+        comparable. ``epochs`` is the maximum: training stops early (see below).
+    validation_fraction, patience
+        Early stopping on a seeded random ``validation_fraction`` of the
+        training entities: stop after ``patience`` epochs without validation
+        improvement and keep the best epoch. ``validation_fraction=0`` trains
+        for exactly ``epochs`` epochs. The defaults are deliberately small
+        (one layer, 16 hidden units, 8 components per modality) so that the
+        models do not overfit typical benchmark cohorts.
     normalization
         ``'none'`` (default: raw embeddings), ``'zscore'`` (per feature, training
         statistics) or ``'l2'`` (per entity), for all views or as a view-name mapping.
@@ -54,13 +62,15 @@ class _MultimodalFusion(BaseFusion):
 
     def __init__(
         self,
-        n_components=32,
-        hidden_dim=64,
-        n_layers=2,
-        epochs=100,
+        n_components=8,
+        hidden_dim=16,
+        n_layers=1,
+        epochs=200,
         batch_size=128,
         learning_rate=1e-3,
         weight_decay=1e-4,
+        validation_fraction=0.1,
+        patience=10,
         normalization="none",
         join="strict",
         random_state=0,
@@ -73,6 +83,8 @@ class _MultimodalFusion(BaseFusion):
         self.batch_size = batch_size
         self.learning_rate = learning_rate
         self.weight_decay = weight_decay
+        self.validation_fraction = validation_fraction
+        self.patience = patience
         self.normalization = normalization
         self.join = join
         self.random_state = random_state
@@ -121,7 +133,7 @@ class _MultimodalFusion(BaseFusion):
         def make_network():
             return network_class(widths, self.hidden_dim, self.n_components, target.shape[1], self.n_layers)
 
-        self.network_, self.loss_curve_ = train_network(
+        self.network_, self.history_ = train_network(
             make_network,
             list(blocks.values()),
             (target - self.target_mean_) / self.target_scale_,
@@ -129,9 +141,12 @@ class _MultimodalFusion(BaseFusion):
             batch_size=self.batch_size,
             learning_rate=self.learning_rate,
             weight_decay=self.weight_decay,
+            validation_fraction=self.validation_fraction,
+            patience=self.patience,
             seed=self.random_state,
             device=self.device,
         )
+        self.n_epochs_ = self.history_["best_epoch"]
         self.n_features_out_ = len(widths) * self.n_components
         self.n_trainable_parameters_ = sum(p.numel() for p in self.network_.parameters())
         self.n_projection_coefficients_ = 0
@@ -169,6 +184,9 @@ class _MultimodalFusion(BaseFusion):
             "fusion": self._kind,
             "objective": "training_target_standardized_mse",
             "epochs": self.epochs,
+            "best_epoch": self.n_epochs_,
+            "validation_fraction": self.validation_fraction,
+            "patience": self.patience,
             "trainable_parameters": self.n_trainable_parameters_,
             "torch_version": str(torch.__version__),
         }
