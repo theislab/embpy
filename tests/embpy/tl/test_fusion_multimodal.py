@@ -5,7 +5,13 @@ import pytest
 torch = pytest.importorskip("torch")
 
 import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from sklearn.base import clone  # noqa: E402
+from sklearn.exceptions import NotFittedError  # noqa: E402
 
+from embpy.io.result import EmbeddingProvenance, EmbeddingResult  # noqa: E402
+from embpy.tl.benchmark import benchmark_fusion  # noqa: E402
+from embpy.tl.fusion import FusionConfig, LateFusion  # noqa: E402
 from embpy.tl.fusion.neural._multimodal import (  # noqa: E402
     EarlyFusionNetwork,
     LateFusionNetwork,
@@ -319,3 +325,116 @@ def test_train_rejects_bad_data(data):
         train_network(_late, [blocks[0][:10], blocks[1]], y)
     with pytest.raises(ValueError, match="finite"):
         train_network(_late, blocks, np.full_like(y, np.nan))
+
+
+# ---------------------------------------------------------------------------
+# LateFusion (operator)
+# ---------------------------------------------------------------------------
+
+
+def _view(matrix, ids, name):
+    return EmbeddingResult(matrix, tuple(ids), "sample", "test", EmbeddingProvenance(name))
+
+
+@pytest.fixture
+def views_and_target():
+    rng = np.random.default_rng(9)
+    n = 160
+    ids = [f"e{i}" for i in range(n)]
+    a, b = rng.normal(size=(n, 4)), rng.normal(size=(n, 3))
+    y = pd.Series(2 * a[:, 0] - b[:, 1] + 0.1 * rng.normal(size=n), index=ids)
+    return {"mol": _view(a, ids, "mol"), "target": _view(b, ids, "target")}, y
+
+
+FAST = {"n_components": 4, "hidden_dim": 16, "epochs": 30, "learning_rate": 1e-2, "batch_size": 32}
+
+
+def test_late_fusion_fit_transform(views_and_target):
+    views, y = views_and_target
+    op = LateFusion(**FAST).fit(views, y)
+    out = op.transform(views)
+    assert out.matrix.shape == (160, 8)  # 2 modalities x 4 components
+    assert tuple(out.entity_ids) == tuple(views["mol"].entity_ids)
+    assert out.provenance.extra["fusion"]["operator"] == "LateFusion"
+    assert out.provenance.extra["fusion"]["fusion"] == "late"
+
+
+def test_late_fusion_features_equal_the_network_encoding(views_and_target):
+    views, y = views_and_target
+    op = LateFusion(**FAST).fit(views, y)
+    blocks = [
+        torch.from_numpy(
+            np.asarray(v.matrix - op.scalers_[k].mean_, dtype=np.float32) / np.float32(op.scalers_[k].scale_)
+        )
+        for k, v in views.items()
+    ]
+    with torch.no_grad():
+        expected = op.network_.encode(blocks)[0].numpy()
+    np.testing.assert_allclose(op.transform(views).matrix, expected, rtol=1e-5, atol=1e-5)
+
+
+def test_late_fusion_predicts_an_additive_target(views_and_target):
+    views, y = views_and_target
+    op = LateFusion(**{**FAST, "epochs": 80}).fit(views, y)
+    prediction = op.predict(views)
+    assert prediction.shape == (160,)
+    assert np.corrcoef(prediction, y.to_numpy())[0, 1] > 0.95
+
+
+def test_late_fusion_one_view_is_unimodal(views_and_target):
+    views, y = views_and_target
+    op = LateFusion(**FAST).fit({"mol": views["mol"]}, y)
+    assert op.transform({"mol": views["mol"]}).matrix.shape == (160, 4)
+    assert len(op.network_.encoders.encoders) == 1
+
+
+def test_late_fusion_is_reproducible_and_clonable(views_and_target):
+    views, y = views_and_target
+    first = LateFusion(**FAST).fit(views, y).transform(views).matrix
+    second = clone(LateFusion(**FAST)).fit(views, y).transform(views).matrix
+    np.testing.assert_array_equal(first, second)
+
+
+def test_late_fusion_indexed_target_is_aligned_by_id(views_and_target):
+    views, y = views_and_target
+    shuffled = y.sample(frac=1.0, random_state=0)
+    a = LateFusion(**FAST).fit(views, y).transform(views).matrix
+    b = LateFusion(**FAST).fit(views, shuffled).transform(views).matrix
+    np.testing.assert_array_equal(a, b)
+
+
+def test_late_fusion_target_scaling_uses_training_rows_only(views_and_target):
+    views, y = views_and_target
+    op = LateFusion(**FAST).fit(views, y)
+    np.testing.assert_allclose(op.target_mean_, [y.mean()])
+    np.testing.assert_allclose(op.target_scale_, [y.std(ddof=0)])
+
+
+def test_late_fusion_errors(views_and_target):
+    views, y = views_and_target
+    with pytest.raises(ValueError, match="supervised"):
+        LateFusion(**FAST).fit(views)
+    with pytest.raises(ValueError, match="n_components"):
+        LateFusion(**{**FAST, "n_components": 0}).fit(views, y)
+    with pytest.raises(NotFittedError):
+        LateFusion().transform(views)
+
+
+def test_late_fusion_runs_inside_benchmark_fusion(views_and_target):
+    views, y = views_and_target
+    result = benchmark_fusion(
+        views,
+        y,
+        fusions={
+            "late": LateFusion(**FAST),
+            "uni:mol": FusionConfig(LateFusion(**FAST), views=["mol"]),
+        },
+        include_single=False,
+        cv=2,
+        tune=False,
+    )
+    assert set(result.scores["configuration"]) == {"late", "uni:mol"}
+    assert result.scores["supervised_fusion"].all()
+    late_r2 = result.scores.query("configuration == 'late'")["r2"].mean()
+    uni_r2 = result.scores.query("configuration == 'uni:mol'")["r2"].mean()
+    assert late_r2 > uni_r2  # the target needs both modalities
