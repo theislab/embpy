@@ -21,7 +21,7 @@ import pandas as pd
 
 from embpy.io.result import EmbeddingProvenance, EmbeddingResult
 
-__all__ = ["decompose_terms", "multimodal_configs", "synthetic_pid_views"]
+__all__ = ["decompose_benchmark", "decompose_terms", "multimodal_configs", "synthetic_pid_views"]
 
 
 def synthetic_pid_views(
@@ -242,3 +242,79 @@ def multimodal_configs(
     configs["late"] = FusionConfig(LateFusion(**settings), views=names, param_grid=grid)
     configs["early"] = FusionConfig(EarlyFusion(**settings), views=names, param_grid=grid)
     return configs
+
+
+def decompose_benchmark(
+    result: Any,
+    *,
+    metric: str = "r2",
+    floor: bool = True,
+    unimodal: Mapping[str, str] | None = None,
+    late: str = "late",
+    early: str = "early",
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """U, R, S for every seed and fold of a ``benchmark_fusion`` result, and their summary.
+
+    All configurations of a benchmark are scored on the same held-out folds, so
+    each seed/fold gives one paired set of scores and one decomposition
+    (:func:`decompose_terms`). The summary is the mean and standard deviation
+    over those folds; fold standard deviations describe variability, they are
+    not confidence intervals.
+
+    Parameters
+    ----------
+    result
+        A ``FusionBenchmarkResult`` from ``benchmark_fusion``, run with the
+        configurations of :func:`multimodal_configs`.
+    metric
+        Score column in R^2 units; ``"r2"`` (default).
+    floor
+        Clip scores below 0 before decomposing, as in :func:`decompose_terms`.
+    unimodal
+        Modality -> unimodal configuration name. Default: every configuration
+        named ``"uni:<modality>"``.
+    late, early
+        Names of the late and early configurations.
+
+    Returns
+    -------
+    per_fold
+        One row per seed/fold: ``seed``, ``fold``, ``U:<modality>``, ``R``, ``S``,
+        ``total`` and the scores used, ``score:<configuration>``.
+    summary
+        One row per term (``U:<modality>``, ``R``, ``S``, ``total``) with
+        ``mean``, ``sd`` and ``n_folds``.
+    """
+    scores = result.scores
+    if metric not in scores.columns:
+        raise KeyError(f"Benchmark scores have no column {metric!r}.")
+    if unimodal is None:
+        unimodal = {
+            name.removeprefix("uni:"): name for name in scores["configuration"].unique() if name.startswith("uni:")
+        }
+
+    rows = []
+    for (seed, fold), group in scores.groupby(["seed", "fold"], sort=True):
+        fold_scores = dict(zip(group["configuration"], group[metric], strict=True))
+        terms = decompose_terms(fold_scores, unimodal=unimodal, late=late, early=early, floor=floor)
+        rows.append(
+            {
+                "seed": seed,
+                "fold": fold,
+                **{f"U:{modality}": value for modality, value in terms["U"].items()},
+                "R": terms["R"],
+                "S": terms["S"],
+                "total": terms["total"],
+                **{f"score:{name}": value for name, value in terms["scores"].items()},
+            }
+        )
+    per_fold = pd.DataFrame(rows)
+    term_columns = [f"U:{modality}" for modality in unimodal] + ["R", "S", "total"]
+    summary = pd.DataFrame(
+        {
+            "mean": per_fold[term_columns].mean(),
+            "sd": per_fold[term_columns].std(ddof=1),
+            "n_folds": per_fold[term_columns].count(),
+        }
+    )
+    return per_fold, summary

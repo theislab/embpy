@@ -1,13 +1,19 @@
 """U / R / S decomposition helpers."""
 
 import numpy as np
+import pandas as pd
 import pytest
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import PolynomialFeatures
 
 from embpy.tl.fusion import EarlyFusion, FusionConfig, LateFusion
-from embpy.tl.fusion.decomposition import decompose_terms, multimodal_configs, synthetic_pid_views
+from embpy.tl.fusion.decomposition import (
+    decompose_benchmark,
+    decompose_terms,
+    multimodal_configs,
+    synthetic_pid_views,
+)
 
 # ---------------------------------------------------------------------------
 # synthetic_pid_views
@@ -233,3 +239,87 @@ def test_configs_share_identical_settings_and_grid():
 def test_configs_reject_bad_input(args, kwargs, match):
     with pytest.raises(ValueError, match=match):
         multimodal_configs(args, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# decompose_benchmark
+# ---------------------------------------------------------------------------
+
+
+class _Result:
+    """Stand-in for FusionBenchmarkResult: only ``scores`` is read."""
+
+    def __init__(self, scores):
+        self.scores = scores
+
+
+def _fake_result():
+    rows = []
+    fold_scores = [
+        {"uni:mol": 0.5, "uni:target": 0.4, "late": 0.7, "early": 0.9},
+        {"uni:mol": 0.4, "uni:target": 0.3, "late": 0.6, "early": 0.7},
+        {"uni:mol": -0.1, "uni:target": 0.3, "late": 0.35, "early": 0.5},
+    ]
+    for fold, scores in enumerate(fold_scores):
+        rows += [{"configuration": c, "seed": 0, "fold": fold, "r2": v, "pearson": 0.0} for c, v in scores.items()]
+    return _Result(pd.DataFrame(rows)), fold_scores
+
+
+def test_decompose_benchmark_per_fold_matches_decompose_terms():
+    result, fold_scores = _fake_result()
+    per_fold, _ = decompose_benchmark(result)
+    assert list(per_fold.columns[:7]) == ["seed", "fold", "U:mol", "U:target", "R", "S", "total"]
+    for fold, scores in enumerate(fold_scores):
+        expected = decompose_terms(scores, unimodal=UNI2, late="late", early="early")
+        row = per_fold.iloc[fold]
+        assert row["R"] == pytest.approx(expected["R"])
+        assert row["S"] == pytest.approx(expected["S"])
+        assert row["U:mol"] == pytest.approx(expected["U"]["mol"])
+        assert row["score:uni:mol"] == pytest.approx(expected["scores"]["uni:mol"])  # floored value used
+    assert per_fold.iloc[2]["score:uni:mol"] == 0.0
+
+
+def test_decompose_benchmark_summary():
+    result, _ = _fake_result()
+    per_fold, summary = decompose_benchmark(result)
+    assert list(summary.index) == ["U:mol", "U:target", "R", "S", "total"]
+    assert summary.loc["S", "mean"] == pytest.approx(per_fold["S"].mean())
+    assert summary.loc["S", "sd"] == pytest.approx(per_fold["S"].std(ddof=1))
+    assert (summary["n_folds"] == 3).all()
+
+
+def test_decompose_benchmark_options_and_errors():
+    result, _ = _fake_result()
+    raw, _ = decompose_benchmark(result, floor=False)
+    assert raw.iloc[2]["score:uni:mol"] == pytest.approx(-0.1)
+    explicit, _ = decompose_benchmark(result, unimodal=UNI2)
+    pd.testing.assert_frame_equal(explicit, decompose_benchmark(result)[0])
+    with pytest.raises(KeyError, match="spearman"):
+        decompose_benchmark(result, metric="spearman")
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "tolerance"),
+    [
+        ({"unique": {"mol": 1.0, "target": 0.5}, "redundant": 1.5, "synergy": 1.0}, 0.05),  # all four terms
+        ({"unique": {"mol": 1.0, "target": 1.0}, "redundant": 1.0, "synergy": 0.0}, 0.05),  # no synergy
+    ],
+)
+def test_end_to_end_recovers_known_terms(kwargs, tolerance):
+    """synthetic data -> multimodal_configs -> benchmark_fusion -> decompose_benchmark."""
+    pytest.importorskip("torch")
+    from embpy.tl.benchmark import benchmark_fusion
+
+    views, y, truth = synthetic_pid_views(4000, noise=1.0, seed=0, **kwargs)
+    configs = multimodal_configs(
+        list(views), epochs=60, hidden_dim=32, n_components=8, learning_rate=3e-3, batch_size=64
+    )
+    result = benchmark_fusion(views, y, fusions=configs, include_single=False, cv=3, tune=False)
+    _, summary = decompose_benchmark(result)
+    mean = summary["mean"]
+    assert mean["U:mol"] == pytest.approx(truth["U"]["mol"], abs=tolerance)
+    assert mean["U:target"] == pytest.approx(truth["U"]["target"], abs=tolerance)
+    assert mean["R"] == pytest.approx(truth["R"], abs=tolerance)
+    assert mean["S"] == pytest.approx(truth["S"], abs=tolerance)
+    if truth["S"] == 0:
+        assert abs(mean["S"]) < 0.02  # early fusion's extra weights do not invent synergy
