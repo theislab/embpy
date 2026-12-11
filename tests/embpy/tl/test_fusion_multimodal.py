@@ -4,10 +4,13 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
+import numpy as np  # noqa: E402
+
 from embpy.tl.fusion.neural._multimodal import (  # noqa: E402
     EarlyFusionNetwork,
     LateFusionNetwork,
     ModalityEncoders,
+    train_network,
 )
 
 # ---------------------------------------------------------------------------
@@ -230,3 +233,89 @@ def test_early_fits_an_interaction_that_late_cannot():
 def test_early_rejects_bad_sizes():
     with pytest.raises(ValueError, match="positive"):
         EarlyFusionNetwork([5], hidden_dim=8, n_components=0, target_dim=1)
+
+
+# ---------------------------------------------------------------------------
+# train_network
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def data():
+    rng = np.random.default_rng(8)
+    a, b = rng.normal(size=(200, 3)), rng.normal(size=(200, 2))
+    return [a, b], a[:, :1] + b[:, :1] * a[:, 1:2]
+
+
+def _late():
+    return LateFusionNetwork([3, 2], hidden_dim=8, n_components=4, target_dim=1)
+
+
+def _weights(net):
+    return torch.cat([p.detach().flatten() for p in net.parameters()])
+
+
+def test_train_is_reproducible_and_seed_dependent(data):
+    blocks, y = data
+    net1, curve1 = train_network(_late, blocks, y, epochs=5, seed=3)
+    net2, curve2 = train_network(_late, blocks, y, epochs=5, seed=3)
+    net3, _ = train_network(_late, blocks, y, epochs=5, seed=4)
+    assert torch.equal(_weights(net1), _weights(net2)) and curve1 == curve2
+    assert not torch.equal(_weights(net1), _weights(net3))
+
+
+def test_train_restores_the_callers_random_state(data):
+    blocks, y = data
+    torch.manual_seed(123)
+    expected = torch.rand(3)
+    torch.manual_seed(123)
+    train_network(_late, blocks, y, epochs=2)
+    torch.testing.assert_close(torch.rand(3), expected)
+
+
+def test_train_reduces_the_loss_and_returns_eval_cpu(data):
+    blocks, y = data
+    net, curve = train_network(_late, blocks, y, epochs=40, learning_rate=1e-2)
+    assert len(curve) == 40 and curve[-1] < 0.5 * curve[0]
+    assert not net.training
+    assert all(p.device.type == "cpu" for p in net.parameters())
+
+
+def test_train_weight_decay_shrinks_weights(data):
+    blocks, y = data
+    small, _ = train_network(_late, blocks, y, epochs=30, weight_decay=0.0)
+    large, _ = train_network(_late, blocks, y, epochs=30, weight_decay=1.0)
+    assert _weights(large).norm() < _weights(small).norm()
+
+
+def test_train_accepts_1d_target_and_early_network(data):
+    blocks, y = data
+
+    def early():
+        return EarlyFusionNetwork([3, 2], hidden_dim=8, n_components=4, target_dim=1)
+
+    net, curve = train_network(early, blocks, y[:, 0], epochs=3)
+    assert isinstance(net, EarlyFusionNetwork) and len(curve) == 3
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "match"),
+    [
+        ({"epochs": 0}, "epochs"),
+        ({"batch_size": 1.5}, "batch_size"),
+        ({"learning_rate": 0.0}, "learning_rate"),
+        ({"weight_decay": -1.0}, "weight_decay"),
+    ],
+)
+def test_train_rejects_bad_settings(data, kwargs, match):
+    blocks, y = data
+    with pytest.raises(ValueError, match=match):
+        train_network(_late, blocks, y, **kwargs)
+
+
+def test_train_rejects_bad_data(data):
+    blocks, y = data
+    with pytest.raises(ValueError, match="one row per target"):
+        train_network(_late, [blocks[0][:10], blocks[1]], y)
+    with pytest.raises(ValueError, match="finite"):
+        train_network(_late, blocks, np.full_like(y, np.nan))

@@ -13,8 +13,9 @@ differences between their scores measure information, not capacity:
 Imported only when a model is fitted, so torch stays optional.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
+import numpy as np
 import torch
 from torch import nn
 
@@ -218,3 +219,95 @@ class EarlyFusionNetwork(nn.Module):
             early.projection[0].weight.copy_(weight)
             early.projection[0].bias.copy_(bias)
         return early
+
+
+def train_network(
+    make_network: Callable[[], nn.Module],
+    blocks: Sequence[np.ndarray],
+    target: np.ndarray,
+    *,
+    epochs: int = 100,
+    batch_size: int = 128,
+    learning_rate: float = 1e-3,
+    weight_decay: float = 1e-4,
+    seed: int = 0,
+    device: str = "cpu",
+) -> tuple[nn.Module, list[float]]:
+    """Build and train a network with one fixed, seeded procedure.
+
+    Unimodal, late and early models are all trained here, with the same
+    optimiser (AdamW), loss (MSE), weight decay, batch size and number of
+    epochs, so score differences between them reflect what each can use, not
+    how it was trained. There is no internal validation split or early
+    stopping: choose ``epochs`` and the other settings in outer training folds.
+
+    Parameters
+    ----------
+    make_network
+        Called with no arguments to create the untrained network. It runs under
+        the seed, so the initial weights are reproducible too.
+    blocks
+        One ``(n, width_i)`` array per modality, rows aligned.
+    target
+        ``(n, target_dim)`` (or ``(n,)``) finite regression targets, already
+        scaled as the caller wants them.
+    epochs, batch_size, learning_rate, weight_decay
+        AdamW training settings; minibatches are reshuffled every epoch.
+    seed
+        Seeds weight initialisation and minibatch order. The caller's global
+        torch random state is restored afterwards.
+    device
+        ``"cpu"`` or a CUDA device for training; the returned network is on CPU.
+
+    Returns
+    -------
+    network
+        The trained network, on CPU and in eval mode.
+    loss_curve
+        Mean training loss per epoch.
+    """
+    for name, value in (("epochs", epochs), ("batch_size", batch_size)):
+        if isinstance(value, bool) or not isinstance(value, int | np.integer) or value < 1:
+            raise ValueError(f"{name} must be a positive integer.")
+    if not np.isfinite(learning_rate) or learning_rate <= 0:
+        raise ValueError("learning_rate must be positive and finite.")
+    if not np.isfinite(weight_decay) or weight_decay < 0:
+        raise ValueError("weight_decay must be nonnegative and finite.")
+
+    arrays = [np.asarray(b, dtype=np.float32) for b in blocks]
+    y = np.asarray(target, dtype=np.float32)
+    if y.ndim == 1:
+        y = y[:, None]
+    n = y.shape[0]
+    if y.ndim != 2 or not np.isfinite(y).all():
+        raise ValueError("target must be a finite (n,) or (n, target_dim) array.")
+    if not arrays or any(a.ndim != 2 or a.shape[0] != n for a in arrays):
+        raise ValueError("blocks must be 2-D arrays with one row per target row.")
+    if any(not np.isfinite(a).all() for a in arrays):
+        raise ValueError("blocks must be finite.")
+
+    torch_device = torch.device(device)
+    cuda = [torch_device.index or 0] if torch_device.type == "cuda" else []
+    # fork_rng restores the caller's random state, also when training raises.
+    with torch.random.fork_rng(devices=cuda):
+        torch.manual_seed(int(seed))
+        network = make_network().to(torch_device)
+        optimizer = torch.optim.AdamW(network.parameters(), lr=learning_rate, weight_decay=weight_decay)
+        inputs = [torch.from_numpy(a).to(torch_device) for a in arrays]
+        truth = torch.from_numpy(y).to(torch_device)
+        order_rng = np.random.default_rng(seed)
+        loss_curve = []
+        network.train()
+        for _ in range(epochs):
+            order, total = order_rng.permutation(n), 0.0
+            for start in range(0, n, batch_size):
+                rows = torch.as_tensor(order[start : start + batch_size], device=torch_device)
+                optimizer.zero_grad(set_to_none=True)
+                loss = torch.nn.functional.mse_loss(network([x[rows] for x in inputs]), truth[rows])
+                if not torch.isfinite(loss):
+                    raise ValueError("Training produced a nonfinite loss; lower learning_rate or rescale inputs.")
+                loss.backward()
+                optimizer.step()
+                total += float(loss.detach()) * len(rows)
+            loss_curve.append(total / n)
+    return network.eval().cpu(), loss_curve
