@@ -14,7 +14,7 @@ from .ensemble import fuse_ranks, fuse_scores
 from .gcca import GCCAFusion
 from .kernel import KernelFusion
 from .linear import PCAFusion
-from .neural import ConcatMLPFusion, DeepSetsFusion, GatedFusion
+from .neural import ConcatMLPFusion, DeepSetsFusion, EarlyFusion, GatedFusion, LateFusion
 from .procrustes import ProcrustesFusion
 
 __all__ = [
@@ -29,6 +29,8 @@ __all__ = [
     "DeepSetsFusion",
     "GatedFusion",
     "ConcatMLPFusion",
+    "EarlyFusion",
+    "LateFusion",
     "align_views",
     "fuse_ranks",
     "fuse_scores",
