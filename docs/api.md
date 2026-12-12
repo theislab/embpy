@@ -164,8 +164,12 @@ Resolvers fetch biological sequences and identifiers; annotators add rich metada
 .. autosummary::
     :toctree: generated
 
-    embpy.tl.fusion.ConcatFusion
-    embpy.tl.fusion.PCAFusion
+    embpy.tl.fusion.LateFusion
+    embpy.tl.fusion.EarlyFusion
+    embpy.tl.fusion.decomposition.multimodal_configs
+    embpy.tl.fusion.decomposition.decompose_benchmark
+    embpy.tl.fusion.decomposition.decompose_terms
+    embpy.tl.fusion.decomposition.synthetic_pid_views
     embpy.tl.fusion.align_views
     embpy.tl.fusion.subset_views
     embpy.tl.fusion.views_from_anndata
@@ -177,8 +181,8 @@ Resolvers fetch biological sequences and identifiers; annotators add rich metada
     embpy.tl.FusionBenchmarkResult
 ```
 
-See [the fusion guide](fusion.md) for fitted-state handling, grouping, and the
-distinction between feature fusion and score/rank ensembles.
+See [the fusion guide](fusion.md) for late and early fusion, the U/R/S
+decomposition, and score/rank ensembles for retrieval.
 
 ### Similarity and Distance
 
