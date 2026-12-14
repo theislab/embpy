@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning][].
 
 ### Added
 
+- Local TSI/QSI (`tl.local_tsi`, `tl.local_qsi`, `tl.local_profile`, `tl.knn_union`):
+  ordinal agreement inside each entity's k-nearest-neighbour union, swept from local
+  to global (`k = n - 1` equals the paper's TSI/QSI). Scores are normalised against
+  an exact analytic null (`tl.analytic_tsi_null`, TSI) or a permutation null
+  (`tl.permutation_null`). By default (`backend="auto"`) the counts come from the
+  authors' code (Soares et al., ordinal-similarity-metrics) when it is installed and
+  from embpy's identical implementation otherwise. `tl.reference_tsi` /
+  `tl.reference_qsi` call the authors' global estimators directly.
+
 - Protein–phenotype alignment tools: `tl.protein_phenotype_alignment`,
   `tl.alignment_summary` and `tl.cross_modal_mantel`. Compare matched protein
   and transcriptomic embeddings with a seeded Mantel permutation test,

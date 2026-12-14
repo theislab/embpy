@@ -304,6 +304,33 @@ statistical assumptions.
     tl.cross_modal_mantel
 ```
 
+### Ordinal Alignment (TSI / QSI)
+
+Global TSI/QSI (`tl.tsi`, `tl.qsi`) and their local versions, computed inside each
+entity's k-nearest-neighbour union. The local functions use the authors' code
+([ordinal-similarity-metrics](https://github.com/diogosoares22/ordinal-similarity-metrics))
+when it is installed (`backend="auto"`) and embpy's identical implementation otherwise;
+`tl.reference_tsi` / `tl.reference_qsi` always call the authors' code.
+
+```{eval-rst}
+.. currentmodule:: embpy
+
+.. autosummary::
+    :toctree: generated
+
+    tl.tsi
+    tl.qsi
+    tl.local_tsi
+    tl.local_qsi
+    tl.local_profile
+    tl.knn_union
+    tl.analytic_tsi_null
+    tl.permutation_null
+    tl.reference_tsi
+    tl.reference_qsi
+    tl.reference_available
+```
+
 ### Weighted Protein Embeddings
 
 ```{eval-rst}
