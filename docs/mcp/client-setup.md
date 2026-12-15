@@ -52,9 +52,6 @@ the server itself. Claude Code loads it from a git clone of the repository:
 ```bash
 git clone https://github.com/theislab/embpy.git
 cd embpy
-# Until the MCP server is released, it is on the branch of pull request #52:
-git fetch origin pull/52/head:mcp
-git checkout mcp
 claude --plugin-dir /path/to/embpy
 ```
 

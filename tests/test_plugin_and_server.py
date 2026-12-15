@@ -679,7 +679,6 @@ def test_plugin_docs_show_how_to_get_the_plugin_folder(doc):
     text = (ROOT / doc).read_text(encoding="utf-8")
     assert "--plugin-dir" in text
     assert "git clone https://github.com/theislab/embpy.git" in text
-    # Until the MCP server is on main, it is on the branch of pull request #52.
-    assert "pull/52/head" in text
+    assert "pull/52/head" not in text
     # How the plugin's launcher finds the Python.
     assert "EMBPY_PYTHON" in text

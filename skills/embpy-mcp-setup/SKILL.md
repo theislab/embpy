@@ -30,13 +30,11 @@ Optional extras, installed only when a task needs them:
 - Claude Code, server only: `claude mcp add embpy --scope user -- <full path of that python> -m embpy.mcp.server`
   (on Windows add `-e PYTHONUTF8=1` before `--`). `claude mcp list` shows whether it connects.
 - Claude Code, as a plugin (the server and these skills): Claude Code loads a git clone of the
-  repository. Until the MCP server is released, it is on the branch of pull request #52:
+  repository:
 
   ```bash
   git clone https://github.com/theislab/embpy.git
   cd embpy
-  git fetch origin pull/52/head:mcp
-  git checkout mcp
   pip install -e ".[mcp,models]"   # or: uv tool install --python 3.12 --editable ".[mcp,models]"
   claude --plugin-dir /path/to/embpy
   ```

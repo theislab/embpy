@@ -39,10 +39,6 @@ of the repository:
 ```bash
 git clone https://github.com/theislab/embpy.git
 cd embpy
-# Until the MCP server is released, it is on the branch of pull request #52:
-git fetch origin pull/52/head:mcp
-git checkout mcp
-# Later, to update that branch: git pull origin pull/52/head
 ```
 
 The plugin starts the server through `scripts/embpy-mcp-launcher` (`embpy-mcp-launcher.cmd`
