@@ -1,0 +1,1794 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Universal multi-modal embeddings for biological sequences, cells, and molecules.">
+      
+      
+      
+        <link rel="canonical" href="https://theislab.github.io/embpy/mcp/tools-reference/">
+      
+      
+        <link rel="prev" href="../client-setup/">
+      
+      
+        <link rel="next" href="../skills/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Tools Reference - embpy</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mcp-tools-reference" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="embpy" class="md-header__button md-logo" aria-label="embpy" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            embpy
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Tools Reference
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/theislab/embpy" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    theislab/embpy
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Overview
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting Started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../hands-on/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Hands-On Workflows
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../fusion/" class="md-tabs__link">
+          
+  
+  
+  Embedding Fusion
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../cross-platform/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Cross-Platform & Hardware
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../protein_phenotype_alignment/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Protein–Phenotype Alignment
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../technical/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Architecture
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+  Agentic MCP Skills
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../api-reference/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  API Reference
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../contributing/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Contributing
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="embpy" class="md-nav__button md-logo" aria-label="embpy" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    embpy
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/theislab/embpy" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    theislab/embpy
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hands-on/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hands-On Workflows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedding Fusion
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Embedding Fusion
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fusion_benchmark_lincs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LINCS Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fusion_alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CCA, GCCA and Procrustes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fusion_alignment_benchmark_lincs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stage 2 LINCS Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fusion_nonlinear/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kernel and Neural Fusion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cross-platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cross-Platform & Hardware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protein_phenotype_alignment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Protein–Phenotype Alignment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../technical/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agentic MCP Skills
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Agentic MCP Skills
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../client-setup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Client Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools Reference
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tools Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#inspect_data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        inspect_data
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resolve_identifiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        resolve_identifiers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preprocess_counts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        preprocess_counts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#list_model_registry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        list_model_registry
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#compute_embeddings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compute_embeddings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#annotate_metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        annotate_metadata
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#compute_umap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        compute_umap
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#benchmark_scib" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        benchmark_scib
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#benchmark_perturbations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        benchmark_perturbations
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../skills/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Skills
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prompts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent Mega-Prompts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="mcp-tools-reference">MCP Tools Reference<a class="headerlink" href="#mcp-tools-reference" title="Permanent link">&para;</a></h1>
+<p>The <code>embpy</code> MCP server registers nine tools. (Older names of six of them, <code>inspect_anndata</code>,
+<code>map_gene_identifiers</code>, <code>list_available_models</code>, <code>embed_cells</code>, <code>evaluate_scib</code> and
+<code>evaluate_perturbations</code>, can still be imported from <code>embpy.mcp</code> as Python functions, but
+they are not MCP tools.) Every tool reads and writes <code>.h5ad</code> files on disk and returns
+compact JSON with a <code>status</code> field:</p>
+<table>
+<thead>
+<tr>
+<th><code>status</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>success</code></td>
+<td>Everything that was requested was done.</td>
+</tr>
+<tr>
+<td><code>partial_success</code></td>
+<td>Some inputs succeeded; the counts in the result say which.</td>
+</tr>
+<tr>
+<td><code>error</code></td>
+<td>Nothing usable was produced, or the request was invalid. <code>error_type</code> and <code>error</code> explain why.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#inspect_data"><code>inspect_data</code></a></td>
+<td>Dimensions, columns, layers and count type of a dataset</td>
+</tr>
+<tr>
+<td><a href="#resolve_identifiers"><code>resolve_identifiers</code></a></td>
+<td>Gene symbols &lt;-&gt; Ensembl ids; compound names / SMILES -&gt; canonical SMILES</td>
+</tr>
+<tr>
+<td><a href="#preprocess_counts"><code>preprocess_counts</code></a></td>
+<td>QC filtering, normalization, log1p, HVG selection</td>
+</tr>
+<tr>
+<td><a href="#list_model_registry"><code>list_model_registry</code></a></td>
+<td>Models each embedding modality can run; compute device</td>
+</tr>
+<tr>
+<td><a href="#compute_embeddings"><code>compute_embeddings</code></a></td>
+<td>Embeddings for one modality, from a chosen input column</td>
+</tr>
+<tr>
+<td><a href="#annotate_metadata"><code>annotate_metadata</code></a></td>
+<td>GO, pathways, domains, diseases, interactions, expression, properties</td>
+</tr>
+<tr>
+<td><a href="#compute_umap"><code>compute_umap</code></a></td>
+<td>kNN graph and 2D UMAP on an embedding</td>
+</tr>
+<tr>
+<td><a href="#benchmark_scib"><code>benchmark_scib</code></a></td>
+<td>scIB bio-conservation and batch-correction metrics</td>
+</tr>
+<tr>
+<td><a href="#benchmark_perturbations"><code>benchmark_perturbations</code></a></td>
+<td>cell-eval scoring of predicted vs observed perturbations</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="inspect_data"><code>inspect_data</code><a class="headerlink" href="#inspect_data" title="Permanent link">&para;</a></h2>
+<p><code>inspect_data(path=None, data=None, max_categories=10)</code></p>
+<p>Reads an <code>.h5ad</code> in backed mode (or inspects a list of strings via <code>data</code>) and returns
+<code>n_obs</code>, <code>n_vars</code>, <code>obs_columns</code>, <code>obs_summary</code>, <code>layers</code> (named layers only; anndata 0.13 also
+lists <code>.X</code> as an unnamed layer, which is left out), <code>obsm_keys</code>, <code>var_sample</code>,
+<code>gene_id_type_hint</code>, <code>expression_nature</code> (see below), and candidate label and batch columns
+(<code>recommended_label_key</code>, <code>recommended_batch_key</code>; picked from column names).</p>
+<p><code>expression_nature.detected_nature</code> is judged from the first 50 cells of <code>.X</code>, by the same rule
+every tool and <code>embpy.pp.preprocess_counts</code> use:</p>
+<table>
+<thead>
+<tr>
+<th><code>detected_nature</code></th>
+<th>Values</th>
+<th>Used as counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>raw_counts</code></td>
+<td>non-negative integers</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>non_integer_counts</code></td>
+<td>non-negative non-integers above the log range (largest value over 25), cells with different totals: e.g. ambient-corrected (SoupX, DecontX) or EM-assigned counts</td>
+<td>yes, with a warning</td>
+</tr>
+<tr>
+<td><code>log_normalized</code></td>
+<td>non-integers up to 25, or a <code>.X</code> that <code>.uns["log1p"]</code> marks as log-transformed</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>continuous_normalized</code></td>
+<td>non-integers with the same total in every cell (normalized, no log)</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>scaled_or_centered</code></td>
+<td>negative values</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="resolve_identifiers"><code>resolve_identifiers</code><a class="headerlink" href="#resolve_identifiers" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">resolve_identifiers</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">identifiers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">genes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">entity_type</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>            <span class="c1"># "auto" | "gene" | "molecule"</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">source_id_type</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>         <span class="c1"># "auto" | "symbol" | "ensembl" | "name" | "smiles"</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">target_id_type</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>         <span class="c1"># "auto" | "ensembl" | "symbol" | "smiles"</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">organism</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>                 <span class="c1"># "human" | "mouse" | "auto" | omitted</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">column</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">obs_column</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">var_column</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">output_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+</span></code></pre></div>
+<p><strong>Targets.</strong> Genes convert to <code>ensembl</code> or <code>symbol</code> (<code>auto</code> converts each id to the other kind).
+Molecules convert to canonical <code>smiles</code> (names are looked up on PubChem/CIR; SMILES are
+canonicalized with RDKit). Any other target, or a target that does not fit the entity type, is
+rejected. <code>entity_type="auto"</code> treats strings with SMILES syntax that RDKit parses as molecules
+and everything else as genes; pass <code>entity_type="molecule"</code> for compound names.</p>
+<p><strong>Species.</strong></p>
+<ul>
+<li><code>organism="human"</code> / <code>"mouse"</code> is always used. Symbols are looked up in that species
+  whatever their capitalization (<code>Egfr</code> with <code>"human"</code> resolves to human EGFR; <code>notes</code> records
+  the case-insensitive match). An Ensembl id from another species returns
+  <code>error_type: "SpeciesMismatchError"</code>.</li>
+<li>Omitted: human, except that an Ensembl id's prefix decides its species (<code>ENSMUSG...</code> -&gt; mouse).</li>
+<li><code>"auto"</code>: opt-in detection from Ensembl prefixes and symbol case (<code>TP53</code> human, <code>Trp53</code> mouse).</li>
+</ul>
+<p><code>organism_used</code> reports how many identifiers were resolved in each species.</p>
+<p><strong>Lookups.</strong> Cache -&gt; pyensembl (if installed) -&gt; Ensembl REST -&gt; MyGene.info. MyGene is queried
+by exact symbol, then exact alias, for the requested species only. An alias shared by several
+genes is reported in <code>ambiguous</code> with the candidate symbols instead of being resolved to
+whichever gene ranks first; resolved aliases are reported in <code>notes</code> (<code>P53</code> -&gt; <code>TP53</code>).</p>
+<p><strong>Status.</strong> Counted per input entry (duplicates and blanks included): all mapped -&gt; <code>success</code>,
+some -&gt; <code>partial_success</code>, none -&gt; <code>error</code>. With <code>strict=True</code> any unmapped entry, including a
+blank one, makes the call an <code>error</code> and nothing is written. Entries rejected before lookup
+are listed in <code>invalid</code> with the reason.</p>
+<p>With <code>path</code> and <code>output_path</code>, the mapped ids are written to <code>&lt;column&gt;_mapped</code> (or
+<code>gene_mapped_id</code> for <code>var_names</code>) row by row, keeping order, duplicates and missing values.</p>
+<hr />
+<h2 id="preprocess_counts"><code>preprocess_counts</code><a class="headerlink" href="#preprocess_counts" title="Permanent link">&para;</a></h2>
+<p><code>preprocess_counts(path, output_path=None, preprocessing="standard", min_genes=200, min_cells=3, target_sum=1e4, n_top_genes=2000, select_hvg=True, log_transform=True, scale=False, auto_adjust=False, assume_counts=False)</code></p>
+<p><code>standard</code> applies the thresholds exactly; <code>auto</code> / <code>auto_adjust=True</code> lowers them for small
+datasets and reports <code>adjustments_applied</code>; <code>none</code> only copies counts to <code>.layers["counts"]</code>.
+Raw counts stay in <code>.X</code> and <code>.layers["counts"]</code>; normalized values go to
+<code>.layers["log_normalized"]</code> (and <code>.layers["scaled"]</code>). Because <code>.X</code> holds counts, the file has
+no <code>.uns["log1p"]</code>, which scanpy and cell-eval read as "<code>.X</code> is log-transformed"; the same
+holds for files that <code>compute_embeddings</code> preprocessed. Default output:
+<code>&lt;input&gt;_preprocessed.h5ad</code>.</p>
+<p><strong>Which counts.</strong> One rule, followed by <code>preprocess_counts</code>, <code>compute_embeddings</code> and
+<code>embpy.pp.preprocess_counts</code>, so every tool normalizes the same matrix of a file:</p>
+<ul>
+<li><code>.X</code> is the source when it holds counts: integers (<code>raw_counts</code>), or non-integer counts such
+  as ambient-corrected (SoupX, DecontX) or EM-assigned counts (<code>non_integer_counts</code>, with a
+  <code>warning</code>). An integer <code>.X</code> next to other integers in <code>.layers["counts"]</code> (e.g. CellBender
+  output next to the original counts) is used too.</li>
+<li><code>.layers["counts"]</code> is the source only when <code>.X</code> is clearly not counts (log-transformed,
+  normalized or scaled; see <code>inspect_data</code>'s <code>expression_nature</code>) and that layer holds counts.
+  <code>warning</code> says so.</li>
+</ul>
+<p><code>counts_source</code> names the matrix used, and the saved file holds it in <code>.X</code> and
+<code>.layers["counts"]</code>. When <code>.X</code> is used and the input's <code>.layers["counts"]</code> holds other values
+(e.g. the original counts next to SoupX- or CellBender-corrected ones in <code>.X</code>), that layer is not
+overwritten but kept as <code>.layers["counts_original"]</code>, and the <code>warning</code> says so; files that
+<code>compute_embeddings</code> preprocesses keep it the same way. If neither holds counts, the call returns
+<code>error_type: "NotRawCountsError"</code> with the detected <code>expression_nature</code> instead of normalizing
+normalized data again; <code>assume_counts=True</code> uses <code>.X</code> as the counts anyway. If filtering would
+leave no cell or no gene, the call returns <code>error_type: "EmptyAfterFilteringError"</code> with the
+<code>thresholds</code> it used. No file is written in either case.</p>
+<hr />
+<h2 id="list_model_registry"><code>list_model_registry</code><a class="headerlink" href="#list_model_registry" title="Permanent link">&para;</a></h2>
+<p><code>list_model_registry(entity_type=None)</code></p>
+<p>Returns, per modality, <code>recommended_models</code> (curated canonical keys), <code>available_models</code>
+(every model that modality's execution path can run) and <code>execution_paths</code> (the expected
+input and the BioEmbedder backend), plus <code>compute_device</code>, <code>runnable_singlecell_models</code> and
+<code>optional_extras_status</code>. With <code>entity_type</code>, the lists are limited to that modality.</p>
+<hr />
+<h2 id="compute_embeddings"><code>compute_embeddings</code><a class="headerlink" href="#compute_embeddings" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">compute_embeddings</span><span class="p">(</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">path</span><span class="p">,</span> <span class="n">models</span><span class="o">=</span><span class="s2">"pca"</span><span class="p">,</span> <span class="n">entity_type</span><span class="o">=</span><span class="s2">"single_cell"</span><span class="p">,</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="n">obs_column</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">var_column</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">input_axis</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>   <span class="c1"># where the inputs are</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">id_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">organism</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">missing</span><span class="o">=</span><span class="s2">"error"</span><span class="p">,</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">output_key</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">output_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">preprocessing</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>Each modality has one execution path, and a model is accepted only if that path can run it:</p>
+<table>
+<thead>
+<tr>
+<th><code>entity_type</code></th>
+<th>Input</th>
+<th>Backend</th>
+<th>Model types accepted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>single_cell</code></td>
+<td>expression matrix</td>
+<td><code>BioEmbedder.embed_cells</code></td>
+<td>single-cell models (<code>pca</code>, <code>scvi</code>, <code>scgpt</code>, <code>geneformer_v2_12L</code>, <code>state</code>, ...)</td>
+</tr>
+<tr>
+<td><code>gene</code></td>
+<td>gene symbols / Ensembl ids (<code>var_names</code> by default)</td>
+<td><code>embed(entity_type="gene")</code></td>
+<td>DNA, protein and text models; static tables (<code>genept</code>, <code>gene2vec</code>, ...)</td>
+</tr>
+<tr>
+<td><code>perturbation</code></td>
+<td>each cell's perturbed gene, in <code>obs_column</code></td>
+<td><code>embed(entity_type="gene", is_perturbation=True)</code></td>
+<td>as <code>gene</code>; one vector per cell</td>
+</tr>
+<tr>
+<td><code>dna</code></td>
+<td>nucleotide sequences</td>
+<td><code>embed(entity_type="sequence")</code></td>
+<td>DNA models</td>
+</tr>
+<tr>
+<td><code>protein</code></td>
+<td>identifiers or sequences (<code>id_type</code>)</td>
+<td><code>embed(entity_type="protein")</code></td>
+<td>protein models (ESM-2, ESM-1v, ProtT5, Boltz-2)</td>
+</tr>
+<tr>
+<td><code>molecule</code></td>
+<td>SMILES (or names with <code>id_type="name"</code>)</td>
+<td><code>embed(entity_type="molecule")</code></td>
+<td>molecule models (fingerprints, ChemBERTa, MoLFormer)</td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>free text</td>
+<td><code>embed(entity_type="text")</code></td>
+<td>text models</td>
+</tr>
+<tr>
+<td><code>morphology</code></td>
+<td>perturbation labels with HPA/JUMP images</td>
+<td><code>embed(entity_type="perturbation")</code></td>
+<td>SubCell models</td>
+</tr>
+</tbody>
+</table>
+<p>A mismatch (e.g. <code>state</code> under <code>perturbation</code>, <code>boltz2</code> under <code>morphology</code>) or an unknown name
+returns <code>error_type: "UnsupportedModelError"</code> naming the modality the model belongs to.
+Aliases only map to the same model (<code>esm2_t33_650m</code> -&gt; <code>esm2_650M</code>); applied aliases are
+listed in <code>model_aliases_applied</code>.</p>
+<p>For every modality except <code>single_cell</code> the call is the same as
+<code>BioEmbedder().embed(adata, entity_type=&lt;backend&gt;, model=..., obs_column=..., var_column=..., anndata_axis=..., id_type=..., organism=..., missing=...)</code>
+and gives the same matrix. Results are attached to the axis the inputs came from.
+<code>missing="error"</code> fails when a row gets no embedding and names it; <code>missing="nan"</code> fills
+those rows with NaN.</p>
+<p><strong>Single-cell preprocessing.</strong> With <code>preprocessing="auto"</code> (the default), an input that already
+holds <code>.layers["log_normalized"]</code> (<code>preprocess_counts</code> output) is used as is: no cells or genes
+are filtered and <code>.var["highly_variable"]</code> is kept, so PCA uses the genes <code>preprocess_counts</code>
+selected (<code>preprocessing_note</code> says so). Raw counts are filtered, normalized and given HVGs as
+the models need, with QC/HVG thresholds lowered for small datasets (<code>preprocessing_adjustments</code>).
+<code>standard</code> and <code>raw</code> always run their pipeline, with <code>min_genes=200</code> and <code>min_cells=3</code>; if that
+removes every cell or every gene (e.g. a small toy file), the call returns
+<code>error_type: "EmptyAfterFilteringError"</code> with the <code>thresholds</code> used and writes nothing. <code>none</code>
+never filters or transforms.
+<code>preprocessing_applied</code> names the pipeline that ran.</p>
+<p><strong>Counts.</strong> Preprocessing starts from the counts chosen by the rule described under
+<a href="#preprocess_counts"><code>preprocess_counts</code></a>: <code>.X</code> when it holds counts (also corrected,
+non-integer counts), <code>.layers["counts"]</code> only when <code>.X</code> is normalized. Its warnings about them
+(corrected counts used as counts, or the switch to <code>.layers["counts"]</code>) are repeated in
+<code>warning</code> and kept in <code>.uns["embpy_cell_embeddings"]["__preprocessing__"]["input_warnings"]</code>.</p>
+<p><strong>Normalized input without raw counts.</strong> If <code>.X</code> is already normalized or log-transformed (as
+<code>inspect_data</code>'s <code>expression_nature</code> reports) and no <code>.layers["counts"]</code> holds counts, whatever
+other layers exist (e.g. a file normalized with scanpy), <code>auto</code> embeds <code>.X</code> as the normalized
+expression, as <code>none</code> would, and says so in <code>warning</code>: nothing is normalized again. (A file
+that also holds <code>.layers["log_normalized"]</code> is used as is, as above.) <code>standard</code> and <code>raw</code>
+refuse such a file with <code>error_type: "NotRawCountsError"</code> instead of treating <code>.X</code> as counts.
+Whenever no preprocessing runs (<code>none</code>, or <code>auto</code> on prepared input), each model that needs raw
+counts gets them where its model card says it reads them: <code>scvi</code>, <code>scanvi</code> and <code>totalvi</code> in
+<code>.layers["counts"]</code> (or <code>.X</code>), the foundation models (<code>scgpt</code>, <code>geneformer_*</code>, <code>uce</code>,
+<code>transcriptformer_*</code>, <code>tahoe_*</code>, <code>cell2sentence_*</code>, <code>state</code>, <code>stack</code>) in <code>.X</code>. Given other
+values, each such model fails in <code>models_failed</code> with a message saying so (<code>partial_success</code>,
+or an <code>error</code> with <code>error_type: "NotRawCountsError"</code> when no model could run); <code>pca</code> reads
+normalized expression and runs.</p>
+<p><strong>Keys.</strong> Each single-cell model is saved as <code>.obsm["X_&lt;model&gt;"]</code> (or <code>output_key</code>) and recorded
+in <code>.uns["embpy_cell_embeddings"]</code>. A key that this record assigns to another model is refused
+before anything runs (<code>error_type: "OutputKeyConflictError"</code>, naming the model in
+<code>conflicting_keys</code>), so two records never describe one matrix; a model may reuse its own key.</p>
+<p>Returns <code>n_obs_input</code> / <code>n_obs_output</code> and <code>n_vars_input</code> / <code>n_vars_output</code> (cells and genes
+before and after; when preprocessing removed some, <code>warning</code> says how many and which
+thresholds removed them), <code>embedding_keys</code>, <code>embedding_slots</code> (<code>obsm</code> / <code>varm</code>),
+<code>embedding_shapes</code>, <code>metadata_keys</code> (provenance in <code>.uns</code>) and <code>output_path</code> (default
+<code>&lt;input&gt;_embedded.h5ad</code>).</p>
+<hr />
+<h2 id="annotate_metadata"><code>annotate_metadata</code><a class="headerlink" href="#annotate_metadata" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">annotate_metadata</span><span class="p">(</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>    <span class="n">path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">entity_type</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>  <span class="c1"># "gene" | "protein" | "molecule" | "cell_line"</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>    <span class="n">annotation_types</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">annotation_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">column</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sources</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">id_type</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">organism</span><span class="o">=</span><span class="s2">"human"</span><span class="p">,</span> <span class="n">output_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">identifiers</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>               <span class="c1"># e.g. ["TP53"]: annotate a list, no file needed</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>Give either <code>path</code> (an <code>.h5ad</code> and its <code>column</code>) or <code>identifiers</code>. For example, "which human
+Reactome pathways include TP53?" is
+<code>annotate_metadata(identifiers=["TP53"], entity_type="gene", annotation_types="pathways", sources=["reactome"])</code>.</p>
+<table>
+<thead>
+<tr>
+<th><code>entity_type</code></th>
+<th><code>annotation_types</code> (sources)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gene</code></td>
+<td><code>go</code> (uniprot), <code>domains</code> (uniprot, interpro), <code>pathways</code> (reactome, kegg, wikipathways), <code>interactions</code> (string, dorothea), <code>diseases</code> (open_targets, gwas_catalog; human only), <code>expression</code> (gtex, hpa; human only)</td>
+</tr>
+<tr>
+<td><code>protein</code></td>
+<td><code>go</code>, <code>domains</code> (uniprot, interpro), <code>diseases</code>, <code>interactions</code>, <code>function</code>, <code>location</code> (uniprot)</td>
+</tr>
+<tr>
+<td><code>molecule</code></td>
+<td><code>properties</code> (rdkit), <code>interactions</code> (chembl), <code>pathways</code> (kegg), <code>diseases</code> (pubchem)</td>
+</tr>
+<tr>
+<td><code>cell_line</code></td>
+<td><code>cell_line</code> (depmap, via pertpy)</td>
+</tr>
+</tbody>
+</table>
+<p>Every requested type runs for every unique entity in <code>column</code>, in <code>organism</code>, against the
+requested <code>sources</code> (default: all sources of the type). An entity counts as annotated for a
+type only if that type returned records; the input name echoed back does not count.
+<code>per_type</code> reports, per type, how many entities were <code>annotated</code>, had <code>no_match</code>, or hit a
+<code>service_error</code> (a request that failed after retries), plus <code>species_mismatch</code> when it happened:
+for UniProt-backed types the entry's species is checked against <code>organism</code>, and an entry of
+another species (e.g. human P04637 asked for as mouse) is not annotated; <code>species_mismatches</code>
+names both species.</p>
+<ul>
+<li><code>success</code>: every entity has every requested type; <code>partial_success</code>: some do.</li>
+<li><code>error</code> / <code>NoAnnotationsFound</code>: the lookups completed and matched nothing; the error starts
+  "No pathways found" (or "No GO terms found", ...).</li>
+<li><code>error</code> / <code>AnnotationServiceError</code>: requests failed; the error starts "Couldn't reach
+  <service>." (e.g. "Couldn't reach Reactome.") and <code>service_errors_sample</code> shows examples.</li>
+<li><code>error</code> / <code>SpeciesMismatch</code>: the identifiers lead to UniProt entries of another species; the
+  error starts "Species mismatch:" and names both species. With some entities annotated, the
+  same text is the <code>warning</code>.</li>
+<li><code>error</code> / <code>ModuleNotFoundError</code>: a package is missing (e.g. RDKit, used by every molecule
+  lookup; pertpy for cell lines); <code>suggestion</code> gives the install command.</li>
+<li>A source that failed while others answered is listed in <code>unreachable_services</code>, with a
+  <code>warning</code>.</li>
+</ul>
+<p><code>records_preview</code> gives, per entity (first 10), type and source, the number of records and the
+first ones (ids and names; up to 50 for a single entity).</p>
+<p>Reactome pathways come from Reactome's release files (release 98). The first Reactome request
+downloads them (about 37 MB) into <code>~/.cache/embpy/reactome/98</code> (<code>$EMBPY_CACHE</code> moves it) and
+later requests reuse them.</p>
+<p>KEGG pathways of molecules are looked up in a local KEGG reference: the folder named by
+<code>$EMBPY_KEGG_REFERENCE</code>, or else <code>~/.cache/embpy/kegg</code> (<code>$EMBPY_CACHE/kegg</code>). It is not
+downloaded automatically, because KEGG's REST API is for academic use only; build it once with
+<code>embpy.resources.molecule.kegg_index.build_kegg_reference("&lt;folder&gt;")</code>. The reply's
+<code>kegg_reference</code> gives the folder and KEGG release used. Without a usable reference the reply is
+<code>error</code> / <code>KeggReferenceUnavailable</code> ("The KEGG search could not run ..."), with the build
+command in <code>suggestion</code>; "No pathways found" means the search ran and matched nothing.</p>
+<p>Nothing is written when nothing was annotated, or for <code>identifiers</code> without <code>output_path</code>
+(<code>output_path</code> is then null and <code>new_columns_added</code> empty).
+Otherwise <code>.uns["embpy_annotations"]["results_json"]</code> holds the records as JSON: identifier -&gt;
+entity type (<code>gene</code>, <code>protein</code>, <code>molecule</code>) -&gt; organism (<code>any</code> for molecules, whose annotations
+do not depend on it) -&gt; annotation type -&gt; source -&gt; records. <code>.obs</code> gains <code>&lt;prefix&gt;_&lt;type&gt;_n</code>
+counts of the records stored per row (<code>gene_</code>, <code>prot_</code>, <code>mol_</code>; molecules with <code>properties</code> also
+get <code>mol_&lt;property&gt;</code> columns of the stored values, so a compound whose lookup failed keeps its
+earlier values).</p>
+<p>Annotating the output again adds to the stored records: other entity types, organisms, types and
+sources stay, so gene and protein annotations of one column (or one column annotated for two
+organisms) never replace each other. A type and source looked up again replace their records for
+the entities looked up, for that entity type and organism; where that request failed, the
+earlier records stay. <code>provenance_json["sources"]</code> lists each stored entity type, organism,
+identifier column, annotation type and source, and <code>annotation_types</code> lists every stored type.
+Files written by earlier versions, which kept identifier -&gt; type -&gt; source, are read too: their
+records belong to the entity type and organism their stored provenance or record names.</p>
+<p>Each identifier column keeps its own counts. <code>&lt;prefix&gt;_&lt;type&gt;_n</code> belongs to the first column
+annotated for that type, and annotating that column again updates it. When another column is
+annotated for a type that already has counts from a different column (e.g. <code>target</code> after
+<code>gene</code>), its counts go to <code>&lt;prefix&gt;_&lt;type&gt;_n_&lt;column&gt;</code> (<code>gene_go_n_target</code>), listed in
+<code>new_columns_added</code>. <code>provenance_json["count_columns"]</code> maps each count column to its identifier
+column, entity type, organism and annotation type, and the column counts only the records of
+that entity type and organism. Every count column listed there is recounted from the stored
+records whenever the file is written, so columns that share entities always agree with the
+records. Molecule property columns follow the same naming rule:
+<code>mol_&lt;property&gt;</code> belongs to the first SMILES column annotated with <code>properties</code>, another column
+gets <code>mol_&lt;property&gt;_&lt;column&gt;</code> (e.g. <code>mol_molecular_weight_vehicle</code>), and
+<code>provenance_json["property_columns"]</code> maps each to its identifier column and property.
+Count and property columns that earlier versions wrote under these names (which they did not
+record) are taken over for the identifier column their records came from, so annotating that
+column again updates them. A column of such a name that this tool did not write is never
+overwritten: the new counts or values get the <code>_&lt;column&gt;</code> name instead.</p>
+<hr />
+<h2 id="compute_umap"><code>compute_umap</code><a class="headerlink" href="#compute_umap" title="Permanent link">&para;</a></h2>
+<p><code>compute_umap(path, embedding_key="X_pca", n_neighbors=15, min_dist=0.5, output_key=None, output_path=None, random_state=42)</code></p>
+<p>Stores coordinates in <code>.obsm["X_umap_&lt;name&gt;"]</code> and the kNN graph the way scanpy does with
+<code>neighbors_key="neighbors_&lt;name&gt;"</code> (<code>.uns["neighbors_&lt;name&gt;"]</code>,
+<code>.obsp["neighbors_&lt;name&gt;_connectivities"]</code>, <code>.obsp["neighbors_&lt;name&gt;_distances"]</code>;
+<code>neighbors_&lt;output_key&gt;</code> when <code>output_key</code> is given). Nothing else in the file changes: an
+existing <code>.obsm["X_umap"]</code>, <code>.obsp["connectivities"]</code> / <code>["distances"]</code> or
+<code>.uns["neighbors"]</code> / <code>["umap"]</code> is kept. Returns <code>umap_key</code>, <code>neighbors_key</code> and <code>umap_shape</code>.</p>
+<p>Cells whose embedding has NaN or infinite values (e.g. rows left empty by
+<code>compute_embeddings(..., missing="nan")</code>) are left out of the graph and get NaN coordinates;
+<code>n_excluded_nonfinite</code> counts them and <code>warning</code> names a few. If no cell has a finite
+embedding, the call returns <code>error_type: "NonFiniteEmbeddingError"</code>.</p>
+<hr />
+<h2 id="benchmark_scib"><code>benchmark_scib</code><a class="headerlink" href="#benchmark_scib" title="Permanent link">&para;</a></h2>
+<p><code>benchmark_scib(path, embedding_keys, label_key, batch_key=None, output_csv=None)</code></p>
+<p>Returns <code>markdown_table</code> (one row per embedding, named in its first column, <code>embedding</code>),
+<code>rankings</code> (by <code>total</code>) and per-key <code>metrics</code>. Needs <code>embpy[scib]</code>.</p>
+<p>A metric scib cannot compute here is NaN in the table and left out of <code>bio_conservation</code>,
+<code>batch_correction</code> and <code>total</code>. <code>metrics_unavailable</code> lists each such metric with its <code>reason</code>
+(the error, or a NaN scib returned), the <code>embedding_keys</code> it failed for and, for known causes,
+a <code>hint</code>: LISI metrics (<code>clisi</code>, <code>ilisi</code>) do not run on Windows, <code>kbet</code> needs R and rpy2, and
+<code>graph_conn</code> fails with scib versions that call <code>pandas.value_counts</code> on pandas 3. A <code>warning</code>
+names them. An embedding for which scib computed no metric at all has no scores: the call is
+then <code>partial_success</code> (the <code>warning</code> names it), or an <code>error</code> with
+<code>error_type: "NoMetricsComputedError"</code> and the reasons when that holds for every embedding (no
+CSV is written).</p>
+<p>Cells with NaN or infinite values in any of the <code>embedding_keys</code> are left out, so every
+embedding is scored on the same cells: <code>n_cells_scored</code>, <code>n_excluded_nonfinite</code>,
+<code>nonfinite_rows_by_key</code> and a <code>warning</code> report them, as in <code>compute_umap</code>.</p>
+<hr />
+<h2 id="benchmark_perturbations"><code>benchmark_perturbations</code><a class="headerlink" href="#benchmark_perturbations" title="Permanent link">&para;</a></h2>
+<p><code>benchmark_perturbations(path, control_pert, pert_col="perturbation", split_col=None, pred_label=None, ref_label=None, path_pred=None, embedding_keys=None, output_csv=None, output_dir=None, profile="minimal")</code></p>
+<p>Either <code>split_col</code> with two different categories <code>pred_label</code> and <code>ref_label</code>, or <code>path_pred</code>
+pointing to a different predictions file. Identical labels, the same file twice, or two files
+with the same cells and values are rejected, since they would score predictions against
+themselves. Needs <code>embpy[eval]</code> (cell-eval).</p>
+<p>Each of <code>embedding_keys</code> must be in <code>.obsm</code> of both the prediction and the reference data,
+with the same number of columns. Otherwise nothing is scored: the error names the missing
+key and the files it is missing from, and <code>available_keys</code> lists the embeddings both have
+(for example "Embedding 'X_DOES_NOT_EXIST' is missing from .obsm of the prediction file
+(pred.h5ad) and the reference file (real.h5ad). Available embedding: X_good.").</p>
+<p>Two cell-eval metrics score an embedding, the two that <code>cell-eval run --embed-key</code> uses:
+<code>discrimination_score_l2</code> and <code>discrimination_score_cosine</code>. They run with <code>profile="anndata"</code>
+or <code>"full"</code>: once on gene expression (the plain columns) and once per requested embedding, in
+columns <code>discrimination_score_l2[&lt;key&gt;]</code> and <code>discrimination_score_cosine[&lt;key&gt;]</code>. Every other
+score is computed on gene expression (<code>.X</code>). <code>profile="minimal"</code> (the default), <code>"vcc"</code> and
+<code>"de"</code> score gene expression only; requested embeddings are then listed in <code>unscored_keys</code>,
+with a <code>warning</code> naming the profiles that score them.</p>
+<p>Returns:</p>
+<ul>
+<li><code>markdown_table</code> and <code>results</code>: one row per perturbation, one column per score.</li>
+<li><code>scored_on</code>: the data each column was computed on, <code>"gene expression (.X)"</code> or
+  <code>"embedding &lt;key&gt; (.obsm['&lt;key&gt;'])"</code>.</li>
+<li><code>evaluated_keys</code>: the embeddings a metric read. A key is listed only if it was scored.</li>
+<li><code>unscored_keys</code>: requested embeddings the profile does not score.</li>
+<li><code>output_csv</code>: the per-perturbation table, if requested.</li>
+<li><code>output_dir</code> and <code>report_files</code>: the reports written to <code>output_dir</code>, as <code>cell-eval run</code>
+  names them: <code>results.csv</code> (the table in <code>results</code>), <code>agg_results.csv</code> (statistics per
+  score), and <code>real_de.csv</code> and <code>pred_de.csv</code> (differential expression of each perturbation
+  against <code>control_pert</code>). Without <code>output_dir</code> nothing is written apart from <code>output_csv</code>.</li>
+</ul>
+<p>An embedding that cell-eval cannot score (for example one with NaN values) is an error
+quoting cell-eval's message; cell-eval itself only logs a failing metric and leaves it out.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "toc.integrate", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
