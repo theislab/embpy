@@ -1,7 +1,7 @@
 """scIB-style benchmarking pipeline.
 
 Automates the full workflow of generating embeddings for a given use case
-(protein, gene, small molecule, etc.), applying PCA, training simple
+(protein, gene, small molecule, etc.), training simple
 prediction models, and computing evaluation metrics across all embedding
 models relevant to the use case.
 
@@ -137,10 +137,9 @@ def run_pipeline(
     For each embedding model relevant to the *use_case*, this function:
 
     1. Generates embeddings via :class:`~embpy.BioEmbedder`.
-    2. Optionally applies PCA for dimensionality reduction.
-    3. Trains each prediction model (ridge, KNN, XGBoost, ...).
-    4. Computes evaluation metrics.
-    5. Consolidates all results into a single comparison table.
+    2. Trains each prediction model (ridge, KNN, XGBoost, ...).
+    3. Computes evaluation metrics.
+    4. Consolidates all results into a single comparison table.
 
     Parameters
     ----------
