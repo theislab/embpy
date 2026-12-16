@@ -41,6 +41,30 @@ control filtering, aggregation and interpretation of the permutation test.
 
 ---
 
+## Ordinal Alignment (TSI / QSI)
+
+Local TSI/QSI score agreement inside each entity's k-nearest-neighbour union, from
+local (small `k`) to global (`k = n - 1`, the paper's TSI/QSI). They use the authors'
+code when it is installed and embpy's identical implementation otherwise.
+
+::: embpy.tl.local_tsi
+
+::: embpy.tl.local_qsi
+
+::: embpy.tl.local_profile
+
+::: embpy.tl.knn_union
+
+::: embpy.tl.analytic_tsi_null
+
+::: embpy.tl.permutation_null
+
+::: embpy.tl.reference_tsi
+
+::: embpy.tl.reference_qsi
+
+---
+
 ## Model Wrappers
 
 ### Protein Models
