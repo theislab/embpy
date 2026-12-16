@@ -68,6 +68,18 @@ def test_rdkit_canonical_smiles_id_with_name_alias():
     assert any("name" in v for v in res.aliases.values())
 
 
+@pytest.mark.parametrize(("suffix", "sep"), [(".csv", ","), (".tsv", "\t")])
+def test_delimited_preview(tmp_path, suffix, sep):
+    p = tmp_path / f"emb{suffix}"
+    rows = [("name", "x", "y"), ("row1", "1", "2"), ("row2", "3", "4"), ("row3", "5", "6")]
+    p.write_text("\n".join(sep.join(row) for row in rows), encoding="utf-8")
+
+    res = load_legacy_embedding(p, entity_type="sequence", max_rows=2)
+
+    assert res.entity_ids == ("row1", "row2")
+    np.testing.assert_array_equal(res.matrix, [[1, 2], [3, 4]])
+
+
 def test_npz_ids_embeddings_layout(tmp_path):
     # Synthetic {gene_ids, embeddings} npz (the esm2 layout) -- entity_type
     # 'sequence' keeps ids verbatim so no network resolution is needed.

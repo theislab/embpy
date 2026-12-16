@@ -46,7 +46,7 @@ def load_legacy_embedding(
     Parameters
     ----------
     path
-        ``.csv`` or ``.npz`` artifact.
+        ``.csv``, ``.tsv``, or ``.npz`` artifact.
     entity_type
         Required -- what the rows are (``"gene"``, ``"molecule"``,
         ``"protein"``, ``"sequence"``). Never inferred.
@@ -76,7 +76,7 @@ def load_legacy_embedding(
     elif p.suffix in (".csv", ".tsv"):
         raw_ids, matrix, alias_cols = _read_csv(p, max_rows=max_rows)
     else:
-        raise ValueError(f"Unsupported legacy format {p.suffix!r} (need .csv/.npz).")
+        raise ValueError(f"Unsupported legacy format {p.suffix!r} (need .csv/.tsv/.npz).")
     if max_rows is not None and p.suffix == ".npz":
         raw_ids, matrix = raw_ids[:max_rows], matrix[:max_rows]
         alias_cols = {k: v[:max_rows] for k, v in alias_cols.items()}
@@ -109,7 +109,7 @@ def load_legacy_embedding(
 def _read_csv(
     path: Path, *, max_rows: int | None,
 ) -> tuple[list[str], np.ndarray, dict[str, list[str]]]:
-    df = pd.read_csv(path, nrows=max_rows)
+    df = pd.read_csv(path, sep="\t" if path.suffix == ".tsv" else ",", nrows=max_rows)
     cols = list(df.columns)
     if not cols:
         raise ValueError(f"{path.name} has no columns.")
