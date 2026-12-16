@@ -12,14 +12,28 @@ __all__ = [
     "summarize_attention",
     # alignment (representation-similarity metrics)
     "alignment_matrix",
+    "alignment_profile",
     "block_to_attention_index",
     "block_to_hidden_state_index",
+    "cca_sharing",
+    "cknna",
     "linear_cka",
     "mutual_knn",
+    "procrustes_similarity",
     "qsi",
     "rank_layers",
     "sample_size_for",
     "tsi",
+    # local / reference ordinal alignment (TSI, QSI in kNN neighbourhoods)
+    "analytic_tsi_null",
+    "knn_union",
+    "local_profile",
+    "local_qsi",
+    "local_tsi",
+    "permutation_null",
+    "reference_available",
+    "reference_qsi",
+    "reference_tsi",
     # clustering
     "cluster_annotation_enrichment",
     "cluster_embeddings",
@@ -113,10 +127,14 @@ from . import fusion
 from .activity import phenotypic_activity
 from .alignment import (
     alignment_matrix,
+    alignment_profile,
     block_to_attention_index,
     block_to_hidden_state_index,
+    cca_sharing,
+    cknna,
     linear_cka,
     mutual_knn,
+    procrustes_similarity,
     qsi,
     rank_layers,
     sample_size_for,
@@ -146,6 +164,14 @@ from .genomics.snp_utils import (
     download_hg38_per_chrom,
     download_hg38_single_fasta,
     embed_vcf,
+)
+from .local_alignment import (
+    analytic_tsi_null,
+    knn_union,
+    local_profile,
+    local_qsi,
+    local_tsi,
+    permutation_null,
 )
 from .metadata import (
     annotate_bulk_rna,
@@ -182,6 +208,7 @@ from .metrics import (
     r2,
     rank_genes_groups,
 )
+from .ordinal_reference import reference_available, reference_qsi, reference_tsi
 from .pipeline import list_embedding_models, list_use_cases, run_cell_eval, run_pipeline
 from .protein.cross_species import (
     build_cross_species_adata,

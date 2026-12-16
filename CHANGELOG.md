@@ -12,6 +12,22 @@ and this project adheres to [Semantic Versioning][].
 
 ### Added
 
+- Multimodal fusion benchmark with an identifiable unique / redundant /
+  synergistic decomposition: `tl.fusion.LateFusion` (separate encoder per
+  modality, predictions added; on one view it is the unimodal model) and
+  `tl.fusion.EarlyFusion` (same encoders, cross-modal weights switched on, late
+  fusion nested inside). `tl.fusion.decomposition` adds `multimodal_configs`,
+  `decompose_terms`, `decompose_benchmark` and `synthetic_pid_views`; scores in
+  R^2 units give `U_i`, `R` and `S` per fold of `benchmark_fusion`.
+- Local TSI/QSI (`tl.local_tsi`, `tl.local_qsi`, `tl.local_profile`, `tl.knn_union`):
+  ordinal agreement inside each entity's k-nearest-neighbour union, swept from local
+  to global (`k = n - 1` equals the paper's TSI/QSI). Scores are normalised against
+  an exact analytic null (`tl.analytic_tsi_null`, TSI) or a permutation null
+  (`tl.permutation_null`). By default (`backend="auto"`) the counts come from the
+  authors' code (Soares et al., ordinal-similarity-metrics) when it is installed and
+  from embpy's identical implementation otherwise. `tl.reference_tsi` /
+  `tl.reference_qsi` call the authors' global estimators directly.
+
 - Protein–phenotype alignment tools: `tl.protein_phenotype_alignment`,
   `tl.alignment_summary` and `tl.cross_modal_mantel`. Compare matched protein
   and transcriptomic embeddings with a seeded Mantel permutation test,
@@ -24,6 +40,8 @@ and this project adheres to [Semantic Versioning][].
 - `preprocess_counts(assume_counts=...)`, and KEGG molecule pathways from a reference built by `build_kegg_reference` (`EMBPY_KEGG_REFERENCE`, default `$EMBPY_CACHE/kegg`).
 - `GeneResolver.flush_cache()` and `AliasCache.flush()`; `EMBPY_GENE_CACHE_SAVE_EVERY` sets how often the gene caches are saved (default every 500 new entries, and at exit).
 - `tests/test_skill_mcp_examples.py` runs the MCP Skills' tool calls offline as written in their `SKILL.md`; it is required in the `test-mcp` CI job. `tests/conftest.py` gives every test its own empty `EMBPY_CACHE`.
+- `embpy.tl.alignment` measures alignment at every scale. `tsi` and `qsi` take `k` (neighbourhood size) and `neighbors` (`"x"`, `"y"` or `"both"`), with `k = n - 1` equal to the global value. New `procrustes_similarity` (global, or local per neighbourhood with `k`), `cca_sharing` (held-out canonical correlations with optional grouped folds and a permutation null) and `alignment_profile` (one pair, every metric over a grid of `k`, as a tidy table with an optional permuted-row null). `alignment_matrix` accepts `metric="procrustes"`, `metric="cca"` and `metric="cknna"`.
+- `embpy.tl.cknna`: Centered Kernel Nearest-Neighbor Alignment (Huh et al. 2024), checked line by line against the platonic-rep reference code, also as a scaled metric in `alignment_profile`.
 
 - Annotation sources rebuilt on verified provider contracts (`embpy.resources`). New offline indexes: `molecule.chebi_obo.ChebiOboIndex` (ChEBI OBO, `has role` edges keyed by standard InChIKey), `molecule.kegg_index` (`build_kegg_reference`, `KeggIndex`: KEGG entries keyed by InChIKey through KEGG's own PubChem **SIDs**, with exact and connectivity match tiers and separate compound-pathway, drug-map and target-pathway families) and `gene.reactome.ReactomeIndex` (Reactome release files joined on Entrez ID, lowest-level and top-level pathways). New methods: `MoleculeAnnotator.lookup_chebi_roles`, `lookup_kegg`, `resolve_pubchem_cids_by_inchikey`, `get_pubchem_xrefs_batch`, `get_chebi_compounds`; `GeneAnnotator.get_pathways_batch` (one MyGene POST per 250 symbols, HGNC renames recorded as `renamed_from`); `ChEMBLAnnotator.resolve_many` and `get_*_many` batch methods; `ChEMBLAnnotator(backend="sqlite", db_path=...)`, a read-only ChEMBL SQLite backend with the REST return shapes; `CellLineAnnotator(depmap_model_csv=..., passports_models=...)` and `get_cellosaurus_batch`. Every result carries a `status`, and failed requests are reported as `service_error`/`batch_failed` (or raise `AnnotationServiceError`), never as an empty answer.
 
@@ -42,6 +60,12 @@ and this project adheres to [Semantic Versioning][].
 
 ### Changed
 
+- `LateFusion` and `EarlyFusion` default to `normalization="none"`: the models see the raw foundation-model embeddings.
+- `LateFusion` and `EarlyFusion` train with early stopping on a held-out part of the training entities (`validation_fraction=0.1`, `patience=10`, at most `epochs=200`, best epoch kept) and use smaller defaults (`n_layers=1`, `hidden_dim=16`, `n_components=8`); the previous defaults overfit. `train_network` returns `(network, history)` with train/validation curves and `best_epoch`; fitted operators expose `history_` and `n_epochs_` instead of `loss_curve_`.
+- `benchmark_fusion` runs `multimodal_configs(views)` (unimodal, late, early) when `fusions` is not given. `include_single`, `single_normalization` and `single_n_components` are removed; the unimodal `LateFusion` models are the single-view baselines.
+- `benchmark_fusion_retrieval`: `single:<view>` is cosine retrieval on the raw view and `fusions` is optional. `single_n_components` is removed.
+- `benchmark_embeddings` and `tl.pipeline` no longer take `reduce_dim` (no PCA); several `obsm_keys` are concatenated as they are.
+
 - `MoleculeAnnotator.get_chebi_roles` is renamed `get_chebi_terms`: it always returned the molecule's own ChEBI term label (OLS), never roles. `get_chebi_roles` stays as a deprecated alias (`DeprecationWarning`); use `lookup_chebi_roles` for roles. `get_kegg_pathways` keeps its list return shape but flattens `lookup_kegg`, which needs a `KeggIndex` (`{"status": "index_required"}` without one). `get_disease_associations` is documented as assay-name keywords (Active rows only, columns by name). `get_cross_references` queries ChEMBL last, by exact standard InChIKey, and a ChEMBL failure gives `status="partial"`. `ChEMBLAnnotator.resolve` uses the RDKit InChIKey for SMILES first; flexmatch is opt-in and InChIKey-verified. `CellLineAnnotator` parses Cellosaurus API v2, resolves accessions first, returns `ambiguous` for multi-hit name searches, uses the Passports JSON:API filters, and reads DepMap from `Model.csv` only.
 - `GeneAnnotator.get_pathways`, `annotate` and `annotate_batch` no longer fill `reactome` from MyGene (ConsensusPathDB, not a Reactome release). Pass `reactome_index=ReactomeIndex(...)` to get Reactome pathways; without it the `reactome` list is empty. KEGG and WikiPathways still come from MyGene. Cell-line lookups (`get_cellosaurus_info`, `get_depmap_info`, `get_passports_info`) now return a status dict on a miss instead of `{}`, and DepMap needs `depmap_model_csv` (otherwise `source_unavailable`).
 
@@ -50,6 +74,10 @@ and this project adheres to [Semantic Versioning][].
 - `MODEL_REGISTRY` and the three DNA species sets (`HUMAN_ONLY_MODELS`, `MOUSE_ONLY_MODELS`, `MULTI_SPECIES_DNA`) moved from `src/embpy/embedder.py` to the new `src/embpy/embedder_registry/flat.py` (audit step 2). The optional-dep wrapper imports (Evo, Evo2, Boltz2) and the `_HAVE_*` flags moved alongside them. `from embpy.embedder import MODEL_REGISTRY` continues to return the exact same `dict` object (re-export via `from .embedder_registry.flat import ...`). Net delta in `embedder.py`: -216 lines.
 - Registry split into per-modality submodules under `src/embpy/embedder_registry/` (audit step 3). `flat.py` is now a 25-line merge of `dna.py` (46 entries + the three DNA species sets), `protein.py` (23 entries, including Boltz-2 structural), `molecule.py` (14 entries), `text.py` (5 entries), `morphology.py` (11 entries), `singlecell.py` (0 entries today; reserved for the upcoming SingleCellEmbedder facade), and `api.py` (7 entries). Total: 106 entries; the public `MODEL_REGISTRY` dict has identical keys and identical `(Wrapper, path)` tuples vs. the pre-split snapshot (set + value byte-equivalence; iteration order changes only because GENA-LM / NT / HyenaDNA / Caduceus -- previously appended after morphology -- now group with the other DNA entries). Optional-dep gating (`EvoWrapper if _HAVE_EVO else None`) stays inside the per-modality submodule that owns the entry, so importing one modality's submodule never pays the cost of loading another's optional dependency. Guarded by `tests/embpy/test_registry_split.py` (snapshot of 106 entries + disjoint-modality + merge-equals-flat + species-sets-in-DNA + same-object-re-export tests).
 - The `[scooby]` extra no longer lists `scooby @ git+https://github.com/gagneurlab/scooby.git`. PyPI rejects uploads with URL dependencies, so this one line would have failed the next release; the `scooby` project on PyPI is an unrelated tool, so it cannot be listed by name either. Install the model package next to the extra: `pip install "embpy[scooby]" "scooby @ git+https://github.com/gagneurlab/scooby.git"` (README, `docs/technical.md` and the `ScoobyWrapper` error messages now say so). `[tool.hatch.metadata] allow-direct-references` is gone too, so a URL dependency now fails the build instead of the upload. Guarded by `tests/embpy/test_extras_consistency.py::TestPublishableToPyPI`.
+
+### Removed
+
+- Fusion operators `ConcatFusion`, `PCAFusion`, `CCAFusion`, `GCCAFusion`, `ProcrustesFusion`, `KernelFusion`, `ConcatMLPFusion`, `DeepSetsFusion` and `GatedFusion`, their helpers, the LINCS fusion scripts and Slurm jobs, and their guides, notebooks and saved results. Use embpy commit `4b24470` to reproduce analyses that used them.
 
 ### Fixed
 

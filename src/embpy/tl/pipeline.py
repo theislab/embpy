@@ -123,7 +123,6 @@ def run_pipeline(
     target: str = "X",
     embedding_models: Sequence[str] | Literal["all"] | None = None,
     prediction_models: Sequence[str] | None = None,
-    reduce_dim: int | None = 50,
     mode: Literal["quick", "rigorous"] = "quick",
     control_column: str | None = None,
     control_value: str | None = None,
@@ -168,8 +167,6 @@ def run_pipeline(
     prediction_models
         Which regressors to train.  Defaults to
         ``["ridge", "knn", "xgboost"]``.
-    reduce_dim
-        Number of PCA components.  ``None`` skips dimensionality reduction.
     mode
         ``"quick"`` for a single train/test split, ``"rigorous"`` for
         cross-validated hyperparameter search.
@@ -243,7 +240,6 @@ def run_pipeline(
                 control_value=control_value,
                 models=pred_models,
                 mode=mode,
-                reduce_dim=reduce_dim,
                 test_size=test_size,
                 random_state=random_state,
                 id_type=id_type,

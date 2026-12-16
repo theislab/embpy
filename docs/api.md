@@ -164,8 +164,12 @@ Resolvers fetch biological sequences and identifiers; annotators add rich metada
 .. autosummary::
     :toctree: generated
 
-    embpy.tl.fusion.ConcatFusion
-    embpy.tl.fusion.PCAFusion
+    embpy.tl.fusion.LateFusion
+    embpy.tl.fusion.EarlyFusion
+    embpy.tl.fusion.decomposition.multimodal_configs
+    embpy.tl.fusion.decomposition.decompose_benchmark
+    embpy.tl.fusion.decomposition.decompose_terms
+    embpy.tl.fusion.decomposition.synthetic_pid_views
     embpy.tl.fusion.align_views
     embpy.tl.fusion.subset_views
     embpy.tl.fusion.views_from_anndata
@@ -177,8 +181,8 @@ Resolvers fetch biological sequences and identifiers; annotators add rich metada
     embpy.tl.FusionBenchmarkResult
 ```
 
-See [the fusion guide](fusion.md) for fitted-state handling, grouping, and the
-distinction between feature fusion and score/rank ensembles.
+See [the fusion guide](fusion.md) for late and early fusion, the U/R/S
+decomposition, and score/rank ensembles for retrieval.
 
 ### Similarity and Distance
 
@@ -302,6 +306,33 @@ statistical assumptions.
     tl.protein_phenotype_alignment
     tl.alignment_summary
     tl.cross_modal_mantel
+```
+
+### Ordinal Alignment (TSI / QSI)
+
+Global TSI/QSI (`tl.tsi`, `tl.qsi`) and their local versions, computed inside each
+entity's k-nearest-neighbour union. The local functions use the authors' code
+([ordinal-similarity-metrics](https://github.com/diogosoares22/ordinal-similarity-metrics))
+when it is installed (`backend="auto"`) and embpy's identical implementation otherwise;
+`tl.reference_tsi` / `tl.reference_qsi` always call the authors' code.
+
+```{eval-rst}
+.. currentmodule:: embpy
+
+.. autosummary::
+    :toctree: generated
+
+    tl.tsi
+    tl.qsi
+    tl.local_tsi
+    tl.local_qsi
+    tl.local_profile
+    tl.knn_union
+    tl.analytic_tsi_null
+    tl.permutation_null
+    tl.reference_tsi
+    tl.reference_qsi
+    tl.reference_available
 ```
 
 ### Weighted Protein Embeddings

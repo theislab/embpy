@@ -173,20 +173,28 @@ class TestBenchmarkNoControlsNoDelta:
 class TestBenchmarkWithDimReduction:
     """Verify PCA runs inside training folds without a globally fitted embedding."""
 
-    def test_pca_applied(self, scalar_adata):
+    def test_raw_embeddings_are_used_unchanged(self, scalar_adata):
         from embpy.tl.benchmark import benchmark_embeddings
 
-        results = benchmark_embeddings(
+        before = scalar_adata.obsm["X_emb"].copy()
+        benchmark_embeddings(
             scalar_adata,
             perturbation_column="drug_name",
             perturbation_type="chemical",
             target="ic50",
             obsm_key="X_emb",
-            reduce_dim=16,
         )
-        assert isinstance(results, pd.DataFrame)
-        assert "X_emb_pca16" not in scalar_adata.obsm
+        np.testing.assert_array_equal(scalar_adata.obsm["X_emb"], before)
         assert scalar_adata.uns["benchmark_config"]["fit_scope"] == "training_fold"
+        with pytest.raises(TypeError, match="reduce_dim"):
+            benchmark_embeddings(
+                scalar_adata,
+                perturbation_column="drug_name",
+                perturbation_type="chemical",
+                target="ic50",
+                obsm_key="X_emb",
+                reduce_dim=16,
+            )
 
 
 class TestBenchmarkSelectedModels:
