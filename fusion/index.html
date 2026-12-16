@@ -16,7 +16,7 @@
         <link rel="prev" href="../hands-on/">
       
       
-        <link rel="next" href="../fusion_benchmark_lincs/">
+        <link rel="next" href="../cross-platform/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Guide - embpy</title>
+        <title>Embedding Fusion - embpy</title>
       
     
     
@@ -114,7 +114,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Guide
+              Embedding Fusion
             
           </span>
         </div>
@@ -285,18 +285,17 @@
     
   
   
-    
-    
-      <li class="md-tabs__item md-tabs__item--active">
-        <a href="./" class="md-tabs__link">
-          
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
   
+  
+    
   
   Embedding Fusion
 
-        </a>
-      </li>
-    
+      </a>
+    </li>
   
 
       
@@ -551,63 +550,6 @@
   
   
   
-    
-    
-    
-    
-      
-        
-        
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
-        
-          
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Embedding Fusion
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Embedding Fusion
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-    
-  
-  
-  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -623,7 +565,7 @@
   <span class="md-ellipsis">
     
   
-    Guide
+    Embedding Fusion
   
 
     
@@ -641,7 +583,7 @@
   <span class="md-ellipsis">
     
   
-    Guide
+    Embedding Fusion
   
 
     
@@ -667,10 +609,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#feature-fusion" class="md-nav__link">
+  <a href="#the-models" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Feature fusion
+        The models
       
     </span>
   </a>
@@ -678,10 +620,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#inputoutput-and-fitted-state" class="md-nav__link">
+  <a href="#decomposition-benchmark" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Input/output and fitted state
+        Decomposition benchmark
       
     </span>
   </a>
@@ -689,10 +631,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#late-fusion" class="md-nav__link">
+  <a href="#inputs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Late fusion
+        Inputs
       
     </span>
   </a>
@@ -700,10 +642,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#paired-benchmark-integration" class="md-nav__link">
+  <a href="#retrieval-and-score-ensembles" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Paired benchmark integration
+        Retrieval and score ensembles
       
     </span>
   </a>
@@ -711,10 +653,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#cluster-validation-protocol" class="md-nav__link">
+  <a href="#single-embedding-benchmark" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cluster validation protocol
+        Single-embedding benchmark
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#earlier-fusion-operators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Earlier fusion operators
       
     </span>
   </a>
@@ -724,126 +677,6 @@
     </ul>
   
 </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../fusion_benchmark_lincs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    LINCS Benchmark
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../fusion_alignment/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    CCA, GCCA and Procrustes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../fusion_alignment_benchmark_lincs/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Stage 2 LINCS Benchmark
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../fusion_nonlinear/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Kernel and Neural Fusion
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
       
     </li>
   
@@ -1206,174 +1039,143 @@
 
 
 <h1 id="combining-embedding-views">Combining embedding views<a class="headerlink" href="#combining-embedding-views" title="Permanent link">&para;</a></h1>
-<p><code>embpy.tl.fusion</code> combines different representations of the <strong>same entities</strong>.
-Stage 1 provides fitted concatenation, joint PCA, and late fusion of similarity
-scores or ranks. These operators use NumPy/scikit-learn; no neural model is loaded.
-See the <a href="../notebooks/07_fusion.ipynb">executable tutorial</a>.
-The <a href="../fusion_benchmark_lincs/">LINCS cluster validation report</a> records the
-first real-data comparison, input audit, limitations and execution provenance.
-Stage 2 adds <a href="../fusion_alignment/">CCA, MAXVAR GCCA and Procrustes</a>, with
-per-configuration view selection and nested tuning of fusion parameters.
-Stage 3 adds <a href="../fusion_nonlinear/">kernel, DeepSets and gated fusion</a>, with
-supervised neural controls and a grouped LINCS workflow in the reproducibility repository.</p>
-<h2 id="feature-fusion">Feature fusion<a class="headerlink" href="#feature-fusion" title="Permanent link">&para;</a></h2>
-<p>Pass a mapping from meaningful view names to <code>EmbeddingResult</code> objects. Row IDs,
-entity types and ID schemes are checked. Different row orders are reconciled by
-ID. Different ID sets raise by default; <code>join="inner"</code> explicitly intersects them
-and reports per-view dropped counts in <code>coverage_</code> and the output provenance.
-Identifier conversion and gene-to-protein relationships must be resolved before
-fusion. Equal row counts are not evidence that rows describe the same entities.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">embpy.tl.fusion</span><span class="w"> </span><span class="kn">import</span> <span class="n">PCAFusion</span><span class="p">,</span> <span class="n">subset_views</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">train_views</span> <span class="o">=</span> <span class="n">subset_views</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">train_ids</span><span class="p">)</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">test_views</span> <span class="o">=</span> <span class="n">subset_views</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">test_ids</span><span class="p">)</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">fusion</span> <span class="o">=</span> <span class="n">PCAFusion</span><span class="p">(</span><span class="n">n_components</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">normalization</span><span class="o">=</span><span class="s2">"l2"</span><span class="p">)</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">fusion</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_views</span><span class="p">)</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">fused_train</span> <span class="o">=</span> <span class="n">fusion</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">train_views</span><span class="p">)</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">fused_test</span> <span class="o">=</span> <span class="n">fusion</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">test_views</span><span class="p">)</span>
-</span></code></pre></div>
-<p><code>ConcatFusion</code> supports:</p>
+<p><code>embpy.tl.fusion</code> combines representations of the <strong>same entities</strong> from
+different modalities (for example a molecule embedding, a target-protein
+embedding and a text embedding of the compound). Its models take the raw
+foundation-model embeddings: there is no PCA and no feature scaling unless you
+ask for it.</p>
+<p>The question the models answer is what each modality contributes to predicting
+a target:</p>
 <table>
 <thead>
 <tr>
-<th>Option</th>
-<th>Meaning</th>
+<th>Model</th>
+<th>What it can learn</th>
+<th>Held-out R²</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>normalization="none"</code></td>
-<td>Keep the original feature values.</td>
+<td>Unimodal, view <em>i</em></td>
+<td>U<sub>i</sub> + R</td>
+<td>I<sub>i</sub></td>
 </tr>
 <tr>
-<td><code>normalization="zscore"</code></td>
-<td>Fit per-feature means and standard deviations on training entities. Constant training features use scale one.</td>
+<td>Late fusion</td>
+<td>ΣU<sub>i</sub> + R (additive across modalities)</td>
+<td>I<sub>late</sub></td>
 </tr>
 <tr>
-<td><code>normalization="l2"</code></td>
-<td>Normalize each entity's vector within each view. Zero vectors remain zero.</td>
-</tr>
-<tr>
-<td>A normalization dictionary</td>
-<td>Choose one of the above separately for every named view.</td>
-</tr>
-<tr>
-<td><code>balance_blocks=True</code></td>
-<td>Divide each block by its training RMS row norm. This controls the contribution of wider blocks.</td>
-</tr>
-<tr>
-<td><code>weights={...}</code></td>
-<td>Multiply each block by the square root of its fixed, nonnegative weight. At least one weight must be positive.</td>
+<td>Early fusion</td>
+<td>ΣU<sub>i</sub> + R + S (cross-modal interactions)</td>
+<td>I<sub>early</sub></td>
 </tr>
 </tbody>
 </table>
-<p><code>PCAFusion</code> uses the same preprocessing, concatenates the blocks, and fits one
-joint PCA. It requires an explicit feasible output width and never silently
-clamps it. Scaling and projection are reused at transform time. The fitted view
-names, ordering and input dimensions are fixed; unseen entities are supported,
-but an untrained new view is not.</p>
-<p>Z-scoring does not bound unseen values. A descriptor that is constant or has a
-small range during training can be extreme in a test fold. Inspect error
-magnitudes alongside correlations: a reasonable Pearson score can coexist with
-catastrophic MSE. These operators do not silently clip descriptors.</p>
-<p>Independent PCAs do <strong>not</strong> produce a shared coordinate basis. Neither equal
-widths nor L2 normalization make unrelated embedding coordinates safe to average.
-This release therefore does not expose arbitrary cross-model vector averaging.</p>
-<h2 id="inputoutput-and-fitted-state">Input/output and fitted state<a class="headerlink" href="#inputoutput-and-fitted-state" title="Permanent link">&para;</a></h2>
+<p>U<sub>i</sub> is information unique to modality <em>i</em>, R is information shared
+(redundant) between modalities and S is synergy: information that only appears
+when modalities are combined. With M modalities and one shared R these give</p>
 <ul>
-<li><code>views_from_anndata(adata, keys)</code> reads <code>.obsm</code> using unique observation IDs.
-  Repeated compounds retain distinct observation IDs; pass their compound labels
-  as benchmark groups.</li>
-<li><code>view_from_store(store, ids)</code> reads selected canonical IDs from an existing
-  <code>StaticEmbeddingStore</code>, failing on missing IDs. It does not load other stores.</li>
-<li>Feature outputs are ordinary <code>EmbeddingResult</code> objects. Existing <code>embpy.io</code>
-  exporters write them as tables or AnnData. Inputs are not modified.</li>
-<li>Output provenance records source models, input widths, normalization, weights,
-  coverage, a fingerprint of the training IDs and PCA explained variance.</li>
-<li>Standard <code>joblib.dump</code> / <code>joblib.load</code> preserve the fitted operator. Load only
-  trusted serialized Python objects and retain the dependency versions used.</li>
+<li>R = (ΣI<sub>i</sub> − I<sub>late</sub>) / (M − 1)</li>
+<li>U<sub>i</sub> = I<sub>i</sub> − R</li>
+<li>S = I<sub>early</sub> − I<sub>late</sub></li>
 </ul>
-<h2 id="late-fusion">Late fusion<a class="headerlink" href="#late-fusion" title="Permanent link">&para;</a></h2>
-<p><code>fuse_scores</code> and <code>fuse_ranks</code> accept dictionaries of pandas DataFrames whose rows
-are query IDs and columns are candidate IDs. Both axes are aligned by label.
-Each view must contain the same complete candidate universe, with finite scores.
-Batch queries to bound memory for large retrieval tasks.</p>
-<p><code>fuse_scores</code> returns the weighted mean score. <code>fuse_ranks</code> computes ranks within
-each query/view, assigns average ranks to ties, and returns negative weighted
-mean rank. <strong>Larger output is always better.</strong> Set <code>higher_is_better=False</code> for
-distance inputs. Late-fusion weights are normalized to sum to one. Score averaging
-requires comparable score scales; rank averaging does not require equal scales.
-These are retrieval utilities, not fused feature vectors.</p>
-<h2 id="paired-benchmark-integration">Paired benchmark integration<a class="headerlink" href="#paired-benchmark-integration" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">embpy.tl</span><span class="w"> </span><span class="kn">import</span> <span class="n">benchmark_fusion</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">embpy.tl.fusion</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConcatFusion</span><span class="p">,</span> <span class="n">PCAFusion</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">benchmark_fusion</span><span class="p">(</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">views</span><span class="p">,</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">targets</span><span class="p">,</span>                 <span class="c1"># Series/DataFrame indexed by canonical entity ID</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">groups</span><span class="o">=</span><span class="n">compound_groups</span><span class="p">,</span>  <span class="c1"># Series with the same entity IDs</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="n">fusions</span><span class="o">=</span><span class="p">{</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="s2">"concat"</span><span class="p">:</span> <span class="n">ConcatFusion</span><span class="p">(</span><span class="n">normalization</span><span class="o">=</span><span class="s2">"l2"</span><span class="p">),</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="s2">"pca"</span><span class="p">:</span> <span class="n">PCAFusion</span><span class="p">(</span><span class="n">n_components</span><span class="o">=</span><span class="mi">64</span><span class="p">),</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="p">},</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">cv</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">seeds</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">param_grid</span><span class="o">=</span><span class="p">{</span><span class="s2">"alpha"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">]},</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="p">)</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="n">result</span><span class="o">.</span><span class="n">scores</span>       <span class="c1"># one row per configuration / seed / outer fold</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">result</span><span class="o">.</span><span class="n">entity_scores</span>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="n">result</span><span class="o">.</span><span class="n">splits</span>       <span class="c1"># explicit train/test membership for every outer fold</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="n">result</span><span class="o">.</span><span class="n">coverage</span>
+<p>All terms are in R² units, which add up; negative held-out R² is floored at 0
+by default, because a model that predicts worse than the mean explains nothing.</p>
+<h2 id="the-models">The models<a class="headerlink" href="#the-models" title="Permanent link">&para;</a></h2>
+<p>Every model has one encoder per modality (<code>Linear → GELU</code> stacks, no shared
+weights), so representations of different modalities do not collide.</p>
+<ul>
+<li><strong><code>LateFusion</code></strong> projects each encoder output separately to
+  <code>n_components</code> features and puts one linear head on their concatenation. The
+  prediction is a sum of per-modality functions: it cannot model interactions.
+  A <code>LateFusion</code> given one view is the unimodal model.</li>
+<li><strong><code>EarlyFusion</code></strong> concatenates the encoder outputs and passes them through one
+  dense projection, so every modality can interact with every other. It has the
+  same encoders and head as <code>LateFusion</code>; the only extra parameters are the
+  cross-modal blocks of the projection matrix. <code>EarlyFusion.from_late</code> builds
+  the early network from a late one, and a late network is exactly an early
+  one with those blocks set to zero.</li>
+</ul>
+<p>Both are scikit-learn style operators. <code>fit(views, y)</code> trains on the training
+entities only (AdamW, MSE, a standardised target, fixed seed) with early
+stopping: 10% of the training entities (<code>validation_fraction</code>) are held out,
+training stops after <code>patience=10</code> epochs without validation improvement
+(at most <code>epochs=200</code>) and the best epoch is kept. The defaults are small (one
+encoder layer, <code>hidden_dim=16</code>, <code>n_components=8</code>): larger networks overfit
+typical cohorts of a few thousand entities, and an overfitted model
+under-reports its share and distorts U, R and S.
+<code>transform(views)</code> returns the learned representation as an <code>EmbeddingResult</code>;
+<code>predict(views)</code> returns the network's own prediction in target units.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">embpy.tl.fusion</span><span class="w"> </span><span class="kn">import</span> <span class="n">EarlyFusion</span><span class="p">,</span> <span class="n">LateFusion</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">late</span> <span class="o">=</span> <span class="n">LateFusion</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_views</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">early</span> <span class="o">=</span> <span class="n">EarlyFusion</span><span class="p">()</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">train_views</span><span class="p">,</span> <span class="n">y_train</span><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">early</span><span class="o">.</span><span class="n">predict</span><span class="p">(</span><span class="n">test_views</span><span class="p">)</span>
 </span></code></pre></div>
-<p>All configurations and single-view baselines use identical outer splits. With
-<code>tune=True</code>, readout parameters are selected inside each outer training fold,
-and preprocessing is refitted inside every inner fold. Groups remain intact at
-both levels. No operator supplied by the caller is fitted in place.</p>
-<p>Use <code>single_n_components=64</code> for single-view controls matched to a 64-dimensional
-PCAFusion. Full concatenation still has a larger feature budget; output widths
-and fit/prediction runtimes are reported. Do not attribute its gain solely to
-the fusion rule without considering readout capacity. If selecting a winning
-fusion configuration, reserve a separate final test set.</p>
-<p><code>benchmark_fusion_retrieval</code> compares cosine retrieval for feature fusions with
-score and rank ensembles. Test entities query training entities only. Relevance
-is exact equality of categorical labels. It reports precision, recall, hit rate
-and the number of queries with any relevant training candidate. Queries without
-relevant candidates have zero precision/hit and undefined recall, rather than
-being silently dropped from all metrics. Final-score ties use reference order.</p>
-<p>Repeated folds/seeds are dependent: their standard deviation is descriptive,
-not a confidence interval. Use the retained entity-level results for paired,
-group-aware uncertainty estimates. Constant-profile correlations follow the
-existing metric convention of zero.</p>
-<p>The existing <code>benchmark_embeddings</code> also accepts <code>obsm_keys</code>, <code>fusion</code> and
-<code>groupby</code>. Its <code>reduce_dim</code> now fits PCA within each training fold and no longer
-writes a globally fitted PCA to <code>.obsm</code>. Rigorous mode now uses nested tuning;
-<code>best_params</code> contains one dictionary per outer fold. For exploratory full-data
-PCA plots, call the standalone reduction utility explicitly.</p>
-<h2 id="cluster-validation-protocol">Cluster validation protocol<a class="headerlink" href="#cluster-validation-protocol" title="Permanent link">&para;</a></h2>
-<p><code>submission_scripts/run_fusion_lincs.sbatch</code> runs
-<code>python -m embpy.scripts.benchmark_fusion_lincs</code> in a Slurm allocation. Set
-<code>EMBPY_PYTHON</code> to the compute environment's Python and <code>EMBPY_SOURCE_ROOT</code> to the
-checkout or immutable source snapshot. Pass <code>--input-h5ad</code>, <code>--embedding-root</code>
-and <code>--output-dir</code>; <code>--prepare-only</code> prepares a cohort and <code>--reuse-cohort</code> reuses
-it for separate regression/retrieval jobs.</p>
-<p>This protocol predicts mean LINCS Level-5 profiles per chemical structure across
-observed contexts and evaluates MoA retrieval. Structures connected through a
-compound name stay in the same split. Neural features are read from named <code>e_*</code>
-CSV columns, excluding the erroneous ChemBERTa <code>row_index</code> feature found in the
-legacy AnnData. Morgan bits (radius 2, 1024 bits) and the installed RDKit version's
-descriptor set are regenerated from SMILES because the legacy classical CSVs
-were already globally standardized. Descriptor names, dimensions, versions,
-source hashes and exclusions are saved with the cohort. Conflicting duplicate
-vectors for one SMILES are excluded
-from the shared cohort and listed in the audit; an arbitrary vector is not
-selected or averaged. Structures with missing views or ambiguous MoA labels
-are excluded from all compared methods equally. The original data files
-are never changed. These results are not directly comparable to the historical
-signature-level notebook or its RDKit-200/Morgan-1019 matrices.</p>
-<p>Outputs include fold metrics, per-entity metrics, explicit splits, descriptive
-summaries, a training-mean regression baseline, matched-width single-view runs,
-and execution/provenance JSON. The benchmark evaluates the existing feature
-collection; it does not establish universal superiority of any fusion method.</p>
+<p><code>normalization</code> defaults to <code>"none"</code> (raw embeddings). <code>"zscore"</code> (per
+feature, training statistics) and <code>"l2"</code> (per entity) are available, globally
+or per view.</p>
+<h2 id="decomposition-benchmark">Decomposition benchmark<a class="headerlink" href="#decomposition-benchmark" title="Permanent link">&para;</a></h2>
+<p><code>benchmark_fusion</code> fits every configuration on identical grouped outer folds
+and scores held-out entities with a ridge readout. With no <code>fusions</code> it runs
+<code>multimodal_configs(views)</code>: <code>uni:&lt;view&gt;</code> for each view, <code>late</code> and <code>early</code>,
+all with the same settings. <code>decompose_benchmark</code> turns the result into U, R
+and S per seed and fold, and their summary.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">embpy.tl</span><span class="w"> </span><span class="kn">import</span> <span class="n">benchmark_fusion</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">embpy.tl.fusion.decomposition</span><span class="w"> </span><span class="kn">import</span> <span class="n">decompose_benchmark</span><span class="p">,</span> <span class="n">multimodal_configs</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">configs</span> <span class="o">=</span> <span class="n">multimodal_configs</span><span class="p">([</span><span class="s2">"molecule"</span><span class="p">,</span> <span class="s2">"protein"</span><span class="p">])</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">result</span> <span class="o">=</span> <span class="n">benchmark_fusion</span><span class="p">(</span><span class="n">views</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">fusions</span><span class="o">=</span><span class="n">configs</span><span class="p">,</span> <span class="n">groups</span><span class="o">=</span><span class="n">compound_groups</span><span class="p">,</span> <span class="n">cv</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">seeds</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">per_fold</span><span class="p">,</span> <span class="n">summary</span> <span class="o">=</span> <span class="n">decompose_benchmark</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>synthetic_pid_views</code> generates views with known U, R and S, to check that the
+models recover them before using real data. With the defaults, 3000 entities
+and 5 folds, the truth U<sub>a</sub>=0.111, U<sub>b</sub>=0.056, R=0.167,
+S=0.111 is estimated as 0.108, 0.064, 0.140, 0.098; with no synergy, S is
+estimated as −0.001.</p>
+<p>Things to keep in mind:</p>
+<ul>
+<li>The decomposition is only as good as the models: early fusion must be able to
+  fit the interactions, and every model needs enough data. Compare the terms
+  with their spread across folds and seeds.</li>
+<li>Early stopping uses only training entities. Other settings can be tuned
+  in inner folds (<code>param_grid</code>, <code>tune=True</code>), never on the outer test entities.</li>
+<li>Repeated folds and seeds are dependent; their standard deviation is
+  descriptive, not a confidence interval. <code>result.entity_scores</code> keeps
+  per-entity results for paired, group-aware comparisons.</li>
+</ul>
+<h2 id="inputs">Inputs<a class="headerlink" href="#inputs" title="Permanent link">&para;</a></h2>
+<p>Pass a mapping from view names to <code>EmbeddingResult</code> objects. Row IDs, entity
+types and ID schemes are checked, and rows are matched by ID, not by position.
+Different ID sets raise by default; <code>join="inner"</code> intersects them and reports
+the dropped counts. Targets are a Series or DataFrame indexed by the same IDs.</p>
+<ul>
+<li><code>views_from_anndata(adata, keys)</code> reads <code>.obsm</code> with unique observation IDs.</li>
+<li><code>view_from_store(store, ids)</code> reads canonical IDs from a <code>StaticEmbeddingStore</code>.</li>
+<li>Inputs are never modified; fitted operators can be saved with <code>joblib</code>.</li>
+</ul>
+<h2 id="retrieval-and-score-ensembles">Retrieval and score ensembles<a class="headerlink" href="#retrieval-and-score-ensembles" title="Permanent link">&para;</a></h2>
+<p><code>fuse_scores</code> and <code>fuse_ranks</code> combine per-view similarity tables (rows are
+queries, columns candidates, aligned by label) into one ranking: weighted mean
+score, or negative weighted mean rank with average ranks for ties. Larger output
+is always better; set <code>higher_is_better=False</code> for distances.</p>
+<p><code>benchmark_fusion_retrieval</code> evaluates label retrieval: each held-out entity
+queries the training entities. It reports <code>single:&lt;view&gt;</code> (cosine similarity of
+the raw view), <code>score_mean</code> and <code>rank_mean</code>, with precision, recall and hit rate
+at k. Queries without any relevant training candidate count as misses with
+undefined recall rather than being dropped.</p>
+<h2 id="single-embedding-benchmark">Single-embedding benchmark<a class="headerlink" href="#single-embedding-benchmark" title="Permanent link">&para;</a></h2>
+<p><code>benchmark_embeddings</code> trains standard regressors on one embedding, or on the
+raw concatenation of several <code>obsm_keys</code>. A <code>fusion</code> operator, such as
+<code>LateFusion</code>, can be passed and is fitted inside each training fold.</p>
+<h2 id="earlier-fusion-operators">Earlier fusion operators<a class="headerlink" href="#earlier-fusion-operators" title="Permanent link">&para;</a></h2>
+<p>embpy up to commit <code>4b24470</code> also shipped concatenation, PCA, CCA, GCCA,
+Procrustes, kernel, DeepSets, gated and concat-MLP operators. They were removed
+because they do not form a matched unimodal/late/early family and several of
+them (CCA, GCCA, Procrustes) keep only shared directions by design, so they
+cannot measure unique or synergistic information. Analyses that used them pin
+that commit (see <code>requirements-legacy-fusion.txt</code> in embpy-reproducibility).</p>
 
 
 
