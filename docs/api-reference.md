@@ -12,10 +12,13 @@ This page provides automated API documentation extracted directly from the Pytho
 
 ## Embedding Fusion
 
-The [fusion guide](fusion.md) covers fitted preprocessing, identifier alignment
-and paired benchmarks. Feature outputs use the standard `EmbeddingResult` contract.
+The [fusion guide](fusion.md) covers late and early fusion, the U/R/S
+decomposition and paired benchmarks. Feature outputs use the standard
+`EmbeddingResult` contract.
 
 ::: embpy.tl.fusion
+
+::: embpy.tl.fusion.decomposition
 
 ::: embpy.tl.benchmark.benchmark_fusion
 

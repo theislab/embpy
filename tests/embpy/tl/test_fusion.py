@@ -1,4 +1,4 @@
-"""Contract and numerical checks for Stage-1 fusion."""
+"""Contracts of the shared fusion plumbing: view alignment, preprocessing, schema, score fusion."""
 
 import json
 from types import SimpleNamespace
@@ -15,14 +15,40 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 from embpy.io.result import EmbeddingProvenance, EmbeddingResult
 from embpy.tl.fusion import (
-    ConcatFusion,
-    PCAFusion,
+    BaseFusion,
     align_views,
     fuse_ranks,
     fuse_scores,
     view_from_store,
     views_from_anndata,
 )
+from embpy.tl.fusion._base import fused_result, validate_weights
+from embpy.tl.fusion._preprocessing import fit_preprocessing, transform_preprocessing
+
+
+class RawConcat(BaseFusion):
+    """Test-only operator: the shared plumbing around a plain concatenation."""
+
+    def __init__(self, normalization="none", weights=None, balance_blocks=False, join="strict"):
+        self.normalization = normalization
+        self.weights = weights
+        self.balance_blocks = balance_blocks
+        self.join = join
+
+    def fit(self, X, y=None):
+        aligned = self._fit_views(X)
+        self.weights_ = validate_weights(self.view_names_, self.weights)
+        fit_preprocessing(self, aligned, balance_blocks=self.balance_blocks)
+        self.n_features_out_ = sum(self.input_dimensions_.values())
+        self.n_projection_coefficients_ = 0
+        self.is_fitted_ = True
+        return self
+
+    def transform(self, X):
+        aligned, coverage = self._align_transform(X)
+        prepared = transform_preprocessing(self, aligned)
+        blocks = [prepared[n] * np.sqrt(w) for n, w in zip(self.view_names_, self.weights_, strict=True)]
+        return fused_result(self, aligned, np.concatenate(blocks, axis=1), coverage)
 
 
 def view(matrix, ids=None, scheme="test_id"):
@@ -39,7 +65,7 @@ def views():
 
 
 def test_alignment_is_by_id_and_fitted_view_order(views):
-    fit = ConcatFusion().fit(views)
+    fit = RawConcat().fit(views)
     b = views["b"]
     shuffled = {"b": view(b.matrix[::-1], b.entity_ids[::-1]), "a": views["a"]}
     actual = fit.transform(shuffled)
@@ -50,8 +76,8 @@ def test_alignment_is_by_id_and_fitted_view_order(views):
 def test_explicit_intersection_and_schema_checks(views):
     short = {**views, "b": view(views["b"].matrix[:-1], views["b"].entity_ids[:-1])}
     with pytest.raises(ValueError, match="different entity IDs"):
-        ConcatFusion().fit(short)
-    fit = ConcatFusion(join="inner").fit(short)
+        RawConcat().fit(short)
+    fit = RawConcat(join="inner").fit(short)
     assert fit.coverage_["dropped_counts"] == {"a": 1, "b": 0}
     assert fit.transform(short).n_entities == 23
     with pytest.raises(ValueError, match="incompatible"):
@@ -61,7 +87,7 @@ def test_explicit_intersection_and_schema_checks(views):
 
 
 def test_standardization_uses_training_statistics():
-    fit = ConcatFusion(normalization="zscore").fit({"a": view([[1, 2], [3, 2]], ["a", "b"])})
+    fit = RawConcat(normalization="zscore").fit({"a": view([[1, 2], [3, 2]], ["a", "b"])})
     held_out = {"a": view([[101, 7]], ["unseen"])}
     result = fit.transform(held_out)
     assert_allclose(result.matrix, [[99, 5]])
@@ -71,7 +97,7 @@ def test_standardization_uses_training_statistics():
 
 def test_l2_weighting_matches_weighted_cosine_and_preserves_inputs(views):
     before = {k: v.matrix.copy() for k, v in views.items()}
-    result = ConcatFusion(normalization="l2", weights={"a": 3.0, "b": 1.0}).fit_transform(views)
+    result = RawConcat(normalization="l2", weights={"a": 3.0, "b": 1.0}).fit_transform(views)
     expected = (3 * cosine_similarity(before["a"]) + cosine_similarity(before["b"])) / 4
     assert_allclose(cosine_similarity(result.matrix), expected, atol=2e-7)
     for name in views:
@@ -80,7 +106,7 @@ def test_l2_weighting_matches_weighted_cosine_and_preserves_inputs(views):
 
 def test_block_balancing_and_zero_norm():
     views = {"a": view([[0, 0], [0, 0]]), "b": view([[1, 2], [3, 4]])}
-    fit = ConcatFusion(normalization={"a": "l2", "b": "zscore"}, balance_blocks=True).fit(views)
+    fit = RawConcat(normalization={"a": "l2", "b": "zscore"}, balance_blocks=True).fit(views)
     result = fit.transform(views)
     assert np.isfinite(result.matrix).all()
     assert_allclose(np.mean(np.sum(result.matrix[:, 2:] ** 2, axis=1)), 1)
@@ -90,26 +116,26 @@ def test_block_balancing_and_zero_norm():
 @pytest.mark.parametrize("weights", [{"a": 1}, {"a": -1, "b": 1}, {"a": 0, "b": 0}, {"a": np.nan, "b": 1}])
 def test_invalid_weights(views, weights):
     with pytest.raises(ValueError, match="weights"):
-        ConcatFusion(weights=weights).fit(views)
+        RawConcat(weights=weights).fit(views)
 
 
 @pytest.mark.parametrize("norm", ["unknown", {"a": "l2"}])
 def test_invalid_normalization(views, norm):
     with pytest.raises(ValueError, match="normalization"):
-        ConcatFusion(normalization=norm).fit(views)
+        RawConcat(normalization=norm).fit(views)
 
 
 def test_fitted_schema_cannot_silently_change(views):
-    fit = ConcatFusion().fit(views)
+    fit = RawConcat().fit(views)
     with pytest.raises(ValueError, match="view names"):
         fit.transform({"a": views["a"]})
     with pytest.raises(ValueError, match="dimension"):
         fit.transform({**views, "b": view(np.ones((24, 4)))})
     with pytest.raises(NotFittedError):
-        ConcatFusion().transform(views)
+        RawConcat().transform(views)
 
 
-@pytest.mark.parametrize("operator", [ConcatFusion(normalization="zscore"), PCAFusion(3)])
+@pytest.mark.parametrize("operator", [RawConcat(), RawConcat(normalization="zscore")])
 def test_roundtrip_fitted_state_provenance_and_clone(views, operator, tmp_path):
     operator.fit(views)
     result = operator.transform(views)
@@ -122,22 +148,10 @@ def test_roundtrip_fitted_state_provenance_and_clone(views, operator, tmp_path):
 
 
 def test_numpy_scalar_parameters_have_json_provenance(views):
-    fit = PCAFusion(np.int64(3), weights={"a": np.float32(1), "b": np.float32(2)})
+    fit = RawConcat(weights={"a": np.float32(1), "b": np.float32(2)})
     result = fit.fit_transform(views)
-    assert json.loads(json.dumps(result.provenance.to_dict()))["extra"]["fusion"]["parameters"]["n_components"] == 3
-
-
-def test_pca_reuses_training_basis(views):
-    fit = PCAFusion(3, normalization="none").fit(views)
-    mean = fit.pca_.mean_.copy()
-    novel = {k: view(v.matrix[:4] + 30, [f"new{i}" for i in range(4)]) for k, v in views.items()}
-    result = fit.transform(novel)
-    expected = fit.pca_.transform(np.column_stack([v.matrix for v in novel.values()]))
-    assert_allclose(result.matrix, expected, atol=1e-5)
-    assert_allclose(fit.pca_.mean_, mean)
-    assert result.matrix.shape == (4, 3)
-    with pytest.raises(ValueError, match="n_components"):
-        PCAFusion(9).fit(views)
+    weights = json.loads(json.dumps(result.provenance.to_dict()))["extra"]["fusion"]["parameters"]["weights"]
+    assert weights == {"a": 1.0, "b": 2.0}
 
 
 def test_anndata_adapter_uses_unique_observation_ids(views):
