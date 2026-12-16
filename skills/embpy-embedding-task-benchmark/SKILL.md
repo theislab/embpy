@@ -58,7 +58,6 @@ table = ep.tl.run_pipeline(
     target="ic50",
     embedding_models=["morgan_fp", "maccs_fp"],
     prediction_models=["ridge", "knn"],
-    reduce_dim=None,
 )
 print(table)
 ```
@@ -68,8 +67,6 @@ print(table)
   is required (a list, or `"all"`, which can be slow and download large models).
 - Models that fail (missing dependency) are skipped with a warning; check that every requested
   model appears in the result and tell the user about any that do not.
-- `reduce_dim=50` applies PCA first, which makes large embeddings comparable; with very few
-  rows use `None`.
 - `run_pipeline` has no `groupby` and splits by row. With several rows per compound, average
   them to one row per compound first, or call `benchmark_embeddings` with `groupby` for each
   embedding model.
