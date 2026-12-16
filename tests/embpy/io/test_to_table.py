@@ -38,23 +38,26 @@ def test_alias_columns_precede_dims_and_carry_values():
     df = to_table(_result(aliases))
     assert list(df.columns) == ["gene_symbol", "dim_0", "dim_1"]
     assert df.loc["ENSG1", "gene_symbol"] == "TP53"
-    assert df.loc["ENSG3", "gene_symbol"] is None or df.loc["ENSG3", "gene_symbol"] != df.loc["ENSG3", "gene_symbol"]  # None/NaN
+    assert (
+        df.loc["ENSG3", "gene_symbol"] is None or df.loc["ENSG3", "gene_symbol"] != df.loc["ENSG3", "gene_symbol"]
+    )  # None/NaN
 
 
-def test_npz_roundtrip_with_sidecar(tmp_path):
+@pytest.mark.parametrize("filename", ["emb.npz", "emb.NPZ", "emb.Npz"])
+def test_npz_roundtrip_with_sidecar(tmp_path, filename):
     res = _result()
-    p = tmp_path / "emb.npz"
+    p = tmp_path / filename
     to_table(res, path=p)
     assert p.exists()
-    side = tmp_path / "emb.npz.meta.json"
+    side = tmp_path / f"{filename}.meta.json"
     assert side.exists()
 
-    back = np.load(p)
-    np.testing.assert_allclose(back["matrix"], res.matrix)
-    assert list(back["entity_ids"]) == ["ENSG1", "ENSG2", "ENSG3"]
-    assert list(back["dim_names"]) == ["dim_0", "dim_1"]
+    with np.load(p) as back:
+        np.testing.assert_allclose(back["matrix"], res.matrix)
+        assert list(back["entity_ids"]) == ["ENSG1", "ENSG2", "ENSG3"]
+        assert list(back["dim_names"]) == ["dim_0", "dim_1"]
 
-    meta = json.loads(side.read_text(encoding='utf-8'))
+    meta = json.loads(side.read_text(encoding="utf-8"))
     assert meta["entity_type"] == "gene"
     assert meta["id_scheme"] == "ensembl_gene_id"
     assert meta["provenance"]["model"] == "m"

@@ -245,15 +245,17 @@ def _write_embedding_file(
 
 def _write_npz(path: Path, result: EmbeddingResult, *, key: str | None = None) -> None:
     metadata = _metadata_dict(result, key=key)
-    np.savez_compressed(
-        path,
-        matrix=np.asarray(result.matrix, dtype=np.float32),
-        entity_ids=np.asarray(result.entity_ids, dtype=str),
-        dim_names=np.asarray(result.dim_names, dtype=str),
-        alias_schemes=np.asarray(_alias_schemes(result), dtype=str),
-        aliases_json=np.asarray(json.dumps({k: dict(v) for k, v in (result.aliases or {}).items()})),
-        metadata_json=np.asarray(json.dumps(metadata, default=str)),
-    )
+    arrays = {
+        "matrix": np.asarray(result.matrix, dtype=np.float32),
+        "entity_ids": np.asarray(result.entity_ids, dtype=str),
+        "dim_names": np.asarray(result.dim_names, dtype=str),
+        "alias_schemes": np.asarray(_alias_schemes(result), dtype=str),
+        "aliases_json": np.asarray(json.dumps({k: dict(v) for k, v in (result.aliases or {}).items()})),
+        "metadata_json": np.asarray(json.dumps(metadata, default=str)),
+    }
+    # NumPy appends ".npz" to filenames that don't end in the lowercase suffix.
+    with path.open("wb") as stream:
+        np.savez_compressed(stream, **arrays)
 
 
 def _write_zarr(path: Path, result: EmbeddingResult, *, key: str | None = None) -> None:
